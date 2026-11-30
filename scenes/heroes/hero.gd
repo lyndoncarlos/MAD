@@ -5,15 +5,26 @@ extends CharacterBody2D
 
 signal damaged(amount: float)
 signal died
+## Regen restored at least 1 HP since the last popup; `amount` is the whole HP shown.
+signal regen_shown(amount: int)
 
 const DRAW_RADIUS := 14.0
 const INVULNERABLE_SECONDS := 0.5
+## Armour can never cut damage taken below this share (Salakot is capped here).
+const MIN_DAMAGE_TAKEN_MULT := 0.4
+## Regen pops a green "+N" at most this often, once at least 1 HP has come back.
+const REGEN_POPUP_SECONDS := 1.0
+const REGEN_COLOR := Color(0.45, 1.0, 0.5)
 
 var data: HeroData
 var current_hp: float = 100.0
 ## Multipliers from passives, set by the run controller.
 var speed_mult: float = 1.0
 var pickup_mult: float = 1.0
+## Share of incoming damage actually taken (Salakot lowers it; clamped to MIN_DAMAGE_TAKEN_MULT).
+var damage_taken_mult: float = 1.0
+## HP restored per second (Banig).
+var hp_regen: float = 0.0
 ## Id of whatever dealt the last hit (shown on the game-over screen and logged).
 var last_damage_source: StringName = &""
 ## Set by whoever creates the hero, so weapons can find enemies.
@@ -25,6 +36,8 @@ var _facing: Vector2 = Vector2.RIGHT
 var _invulnerable_left: float = 0.0
 var _dead: bool = false
 var _weapons: Dictionary = {}  # weapon id -> WeaponBase
+var _regen_unshown: float = 0.0
+var _regen_popup_left: float = 0.0
 
 
 ## Call before adding the hero to the tree.
@@ -51,6 +64,7 @@ func pickup_radius() -> float:
 func take_damage(amount: float, source_id: StringName = &"") -> void:
 	if god_mode or _dead or _invulnerable_left > 0.0 or amount <= 0.0:
 		return
+	amount *= clampf(damage_taken_mult, MIN_DAMAGE_TAKEN_MULT, 1.0)
 	current_hp = maxf(0.0, current_hp - amount)
 	last_damage_source = source_id
 	_invulnerable_left = INVULNERABLE_SECONDS
@@ -59,6 +73,23 @@ func take_damage(amount: float, source_id: StringName = &"") -> void:
 	if current_hp <= 0.0:
 		_dead = true
 		died.emit()
+
+
+## Regenerates `hp_regen * delta` HP (never above max, never while dead) and shows it as a
+## green "+N" above the hero. Called every physics tick; public so tests can drive it.
+func tick_regen(delta: float) -> void:
+	if hp_regen <= 0.0 or data == null or _dead:
+		return
+	var before: float = current_hp
+	heal(hp_regen * delta)
+	_regen_unshown += current_hp - before
+	_regen_popup_left -= delta
+	if _regen_popup_left <= 0.0 and _regen_unshown >= 1.0:
+		var shown: int = floori(_regen_unshown)
+		_regen_unshown -= float(shown)
+		_regen_popup_left = REGEN_POPUP_SECONDS
+		regen_shown.emit(shown)
+		DamageNumber.spawn(get_parent(), global_position, float(shown), REGEN_COLOR, "+")
 
 
 func heal(amount: float) -> void:
@@ -92,6 +123,7 @@ func _physics_process(delta: float) -> void:
 		_facing = input_dir.normalized()
 		queue_redraw()
 	move_and_slide()
+	tick_regen(delta)
 
 	if _invulnerable_left > 0.0:
 		_invulnerable_left -= delta

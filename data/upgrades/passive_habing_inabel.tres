@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1_upgrade"]
+
+[resource]
+script = ExtResource("1_upgrade")
+kind = 0
+stat = &"area_mult"
+value_per_level = 0.08
+max_level = 5
+id = &"passive_habing_inabel"
+display_name = "Habing Inabel"
+schema_version = 1
+source = "Ilocano (inabel, handwoven abel cloth)"
+notes = "Passive: +8% weapon area per level (40% at level 5): Asin orbit, Kampilan reach, Bawang ring, Sulô and Insenso patches. Name and source text pending naming review (KAN-106)."

@@ -31,9 +31,10 @@ func current_projectile_count() -> int:
 	return WeaponMath.projectile_count(data, level)
 
 
-## Radius multiplier at the current level (`area` grown by `area_per_level`).
+## Radius multiplier at the current level (`area` grown by `area_per_level`, times area passives).
 func current_area() -> float:
-	return WeaponMath.area(data, level)
+	var area_mult: float = run_state.stat_mult(&"area_mult") if run_state != null else 1.0
+	return WeaponMath.area(data, level, area_mult)
 
 
 ## Override in subclasses to react to level changes.

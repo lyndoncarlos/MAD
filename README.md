@@ -46,6 +46,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_weapon_bamboo_spear` | whole-shaft hits, pierce and knockback along a fixed-seed line, parallel lanes at level 4 |
 | `test_weapon_bawang` | ring hits and outward push on a fixed-seed crowd, growth with level, pulse timing |
 | `test_weapon_sulo` | no fire while standing still, spacing and cooldown between patches, 7 burns per patch on a fixed-seed crowd |
+| `test_passives` | all six passives ship with the right stat; Salakot armour and its cap, Banig regen (stops at max HP and when dead), Habing Inabel area on a fixed-seed crowd, spawn pressure counts area only, level-up text |
 | `test_weapon_insenso` | clouds on the nearest enemy in range, extra cloud at level 5, slow on a fixed-seed crowd (half for elites), slow wears off, Calm tag |
 
 ## M1 Jira stories mapped to files
@@ -89,8 +90,10 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 |---|---|
 | Weapons batch 1 (KAN-72): Spirit Staff, Kampilan, Shadow Kris, Bamboo Spear | **done**: new ARC (melee sweep) and THROWN (parallel spears) patterns, knockback, DPS log in `docs/WEAPON_DPS.md`. Playtested and accepted |
 | Weapons batch 2 (KAN-73): Asin, Bawang, Sulô, Insenso | **done**: new AURA (ring), ZONE_TRAIL (burning trail) and ZONE (smoke clouds) patterns, enemy slows, area growth per level. Playtested and accepted |
+| Six passives (KAN-74): Agimat, Bakya, Sampaguita, Salakot, Banig, Habing Inabel | **done**: new stats for armour (Salakot, capped at 60% less damage), HP regen (Banig) and weapon area (Habing Inabel, counted in spawn pressure); regen shows as a green "+N" above the hero and "+X HP/s" by the HP bar. Playtested and accepted |
 
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
+Try passives the same way: `godot --path . -- --passives=passive_salakot:5,passive_banig:3`.
 Regenerate the DPS table after changing weapon numbers: `godot --headless --script res://scripts/tools/weapon_dps_table.gd`.
 
 ## What is still deliberately simple
@@ -98,7 +101,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - One regular enemy type plus one elite, eight weapons, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 22 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 23 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

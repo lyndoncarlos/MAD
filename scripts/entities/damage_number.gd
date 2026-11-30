@@ -6,14 +6,15 @@ extends Label
 const MAX_ACTIVE := 60
 
 
-static func spawn(parent: Node, world_pos: Vector2, amount: float, color: Color = Color.WHITE) -> void:
+## `prefix` goes before the number, e.g. "+" for healing.
+static func spawn(parent: Node, world_pos: Vector2, amount: float, color: Color = Color.WHITE, prefix: String = "") -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	if parent.get_tree().get_node_count_in_group(&"damage_numbers") >= MAX_ACTIVE:
 		return
 	var label := DamageNumber.new()
 	label.add_to_group(&"damage_numbers")
-	label.text = str(maxi(1, roundi(amount)))
+	label.text = prefix + str(maxi(1, roundi(amount)))
 	label.z_index = 100
 	label.add_theme_font_size_override(&"font_size", 14)
 	label.add_theme_color_override(&"font_color", color)

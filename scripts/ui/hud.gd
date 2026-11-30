@@ -6,6 +6,7 @@ extends CanvasLayer
 var _world: RunWorld
 var _xp_bar: ProgressBar
 var _hp_bar: ProgressBar
+var _regen_label: Label
 var _level_label: Label
 var _timer_label: Label
 var _info_label: Label
@@ -49,6 +50,11 @@ func _ready() -> void:
 	_hp_bar.position = Vector2(12, 48)
 	_hp_bar.modulate = Color(1.0, 0.4, 0.4)
 	add_child(_hp_bar)
+
+	_regen_label = Label.new()
+	_regen_label.position = Vector2(240, 46)
+	_regen_label.add_theme_color_override(&"font_color", Hero.REGEN_COLOR)
+	add_child(_regen_label)
 
 	_info_label = Label.new()
 	_info_label.position = Vector2(12, 70)
@@ -101,6 +107,8 @@ func _process(_delta: float) -> void:
 	_timer_label.text = "%02d:%02d" % [floori(total_seconds / 60.0), total_seconds % 60]
 	_hp_bar.max_value = hero.data.max_hp
 	_hp_bar.value = hero.current_hp
+	_regen_label.visible = hero.hp_regen > 0.0
+	_regen_label.text = "+%.1f HP/s" % hero.hp_regen
 	_info_label.text = "Kills: %d   Alive: %d   Pressure: x%.2f   Seed: %d   FPS: %d" % [
 		state.kills, _world.enemies.alive_count(), _world.pressure,
 		RngService.current_seed, Engine.get_frames_per_second()

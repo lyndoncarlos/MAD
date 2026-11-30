@@ -9,6 +9,7 @@ const PULSE_SHOW_SECONDS := 0.12
 var _tick_left: float = 0.0
 var _pulse_left: float = 0.0
 var _found: Array = []
+var _drawn_radius: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -17,6 +18,8 @@ func _physics_process(delta: float) -> void:
 	if _pulse_left > 0.0:
 		_pulse_left -= delta
 		queue_redraw()
+	elif not is_equal_approx(_drawn_radius, current_radius()):
+		queue_redraw()  # an area passive changed the ring size
 	_tick_left -= delta
 	if _tick_left > 0.0:
 		return
@@ -48,6 +51,7 @@ func _draw() -> void:
 	if data == null:
 		return
 	var radius: float = current_radius()
+	_drawn_radius = radius
 	var fill: Color = data.color
 	fill.a = 0.1 + 0.15 * clampf(_pulse_left / PULSE_SHOW_SECONDS, 0.0, 1.0)
 	var edge: Color = data.color

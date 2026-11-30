@@ -62,9 +62,10 @@ func set_weapon(data: WeaponData, new_level: int) -> void:
 func estimated_dps() -> float:
 	var total := 0.0
 	var damage_mult: float = stat_mult(&"damage_mult")
+	var area_mult: float = stat_mult(&"area_mult")
 	for id in _weapons:
 		if _weapon_data.has(id):
-			total += WeaponMath.estimated_dps(_weapon_data[id], _weapons[id], damage_mult)
+			total += WeaponMath.estimated_dps(_weapon_data[id], _weapons[id], damage_mult, area_mult)
 	return total
 
 
@@ -88,7 +89,12 @@ func passive_count() -> int:
 
 ## Combined multiplier for a stat: 1.0 + sum of (value_per_level * level) over owned passives.
 func stat_mult(stat: StringName) -> float:
-	var total := 1.0
+	return 1.0 + stat_total(stat)
+
+
+## Plain sum of (value_per_level * level) over owned passives, for flat stats like &"hp_regen".
+func stat_total(stat: StringName) -> float:
+	var total := 0.0
 	for id in _passives:
 		var entry: Dictionary = _passives[id]
 		var upgrade: UpgradeData = entry["data"]

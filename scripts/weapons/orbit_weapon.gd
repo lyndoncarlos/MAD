@@ -20,7 +20,7 @@ func _physics_process(delta: float) -> void:
 	_angle += deg_to_rad(data.orbit_speed_deg) * delta
 
 	var count: int = current_projectile_count()
-	var radius: float = data.orbit_radius * data.area
+	var radius: float = data.orbit_radius * current_area()
 	_orb_positions.clear()
 	for i in count:
 		var orb_angle: float = _angle + TAU * float(i) / float(count)

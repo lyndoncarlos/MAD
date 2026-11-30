@@ -187,8 +187,15 @@ static func _check_enemy(enemy: EnemyData, path: String, problems: Array[String]
 static func _check_upgrade(upgrade: UpgradeData, path: String, problems: Array[String]) -> void:
 	if upgrade.max_level < 1:
 		problems.append("%s: max_level must be >= 1" % path)
-	if upgrade.kind == UpgradeData.Kind.PASSIVE_STAT and upgrade.stat == &"":
-		problems.append("%s: a passive needs a stat" % path)
+	if upgrade.kind == UpgradeData.Kind.PASSIVE_STAT:
+		if upgrade.stat == &"":
+			problems.append("%s: a passive needs a stat" % path)
+		elif not (upgrade.stat in UpgradeData.MULT_STATS or upgrade.stat in UpgradeData.FLAT_STATS):
+			problems.append("%s: unknown stat '%s' (see UpgradeData.MULT_STATS / FLAT_STATS)" % [path, str(upgrade.stat)])
+		elif upgrade.stat == &"damage_taken_mult" and upgrade.value_per_level >= 0.0:
+			problems.append("%s: damage_taken_mult needs a negative value_per_level (less damage)" % path)
+		elif upgrade.stat != &"damage_taken_mult" and upgrade.value_per_level <= 0.0:
+			problems.append("%s: value_per_level must be > 0 for %s" % [path, str(upgrade.stat)])
 
 
 static func _check_curve(curve: SpawnCurveData, path: String, ids: Dictionary, problems: Array[String]) -> void:

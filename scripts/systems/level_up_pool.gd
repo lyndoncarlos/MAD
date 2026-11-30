@@ -7,6 +7,9 @@ const STAT_LABELS := {
 	&"damage_mult": "Damage",
 	&"move_speed_mult": "Move speed",
 	&"pickup_radius_mult": "Pickup range",
+	&"area_mult": "Weapon area",
+	&"damage_taken_mult": "Damage taken",
+	&"hp_regen": "HP regen",
 }
 
 
@@ -85,15 +88,24 @@ static func _weapon_option(weapon: WeaponData, new_level: int) -> Dictionary:
 
 
 static func _passive_option(passive: UpgradeData, new_level: int) -> Dictionary:
-	var label: String = STAT_LABELS.get(passive.stat, str(passive.stat))
 	return {
 		"kind": "passive",
 		"id": str(passive.id),
 		"level": new_level,
 		"title": passive.display_name,
 		"subtitle": "New passive" if new_level == 1 else "Level %d" % new_level,
-		"description": "%s +%d%%" % [label, roundi(passive.value_per_level * 100.0)],
+		"description": passive_effect_text(passive),
 	}
+
+
+## "Damage +10%", "Damage taken -8%", "HP regen +0.4/s": what one more level of a passive does.
+static func passive_effect_text(passive: UpgradeData) -> String:
+	var label: String = STAT_LABELS.get(passive.stat, str(passive.stat))
+	var value: float = passive.value_per_level
+	var prefix: String = "+" if value >= 0.0 else "-"
+	if passive.stat in UpgradeData.FLAT_STATS:
+		return "%s %s%s/s" % [label, prefix, String.num(absf(value), 2)]
+	return "%s %s%d%%" % [label, prefix, roundi(absf(value) * 100.0)]
 
 
 static func _pattern_text(pattern: WeaponData.Pattern) -> String:

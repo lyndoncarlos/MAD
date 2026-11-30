@@ -6,6 +6,7 @@ extends Node2D
 ## Fixed seed:  godot --path . -- --seed=12345
 ## Jump ahead (testing): godot --path . -- --start-minute=19.9
 ## Try weapons (testing):  godot --path . -- --weapons=kampilan:8,bamboo_spear:4  (id or id:level)
+## Try passives (testing): godot --path . -- --passives=passive_salakot:5,passive_banig
 ## The world root must stay at the origin (projectiles use world coordinates).
 
 const HERO_SCENE: PackedScene = preload("res://scenes/heroes/hero.tscn")
@@ -89,6 +90,8 @@ func _ready() -> void:
 			run_time = arg.trim_prefix("--start-minute=").to_float() * 60.0  # testing aid
 		elif arg.begins_with("--weapons="):
 			_grant_test_weapons(arg.trim_prefix("--weapons="))  # testing aid
+		elif arg.begins_with("--passives="):
+			_grant_test_passives(arg.trim_prefix("--passives="))  # testing aid
 
 
 func _physics_process(delta: float) -> void:
@@ -274,8 +277,7 @@ func _on_option_chosen(option: Dictionary) -> void:
 			var passive := DataRegistry.get_data(&"upgrades", id) as UpgradeData
 			if passive != null:
 				run_state.set_passive(passive, new_level)
-				hero.speed_mult = run_state.stat_mult(&"move_speed_mult")
-				hero.pickup_mult = run_state.stat_mult(&"pickup_radius_mult")
+				_apply_passive_stats()
 				RunLogger.record_build_choice(&"passive", id, new_level)
 		"heal":
 			hero.heal(REST_HEAL)
@@ -293,6 +295,14 @@ func _grant_weapon(weapon_id: StringName, level: int) -> void:
 	RunLogger.record_build_choice(&"weapon", weapon_id, level)
 
 
+## Pushes passive stats onto the hero. Weapons read damage and area from run_state themselves.
+func _apply_passive_stats() -> void:
+	hero.speed_mult = run_state.stat_mult(&"move_speed_mult")
+	hero.pickup_mult = run_state.stat_mult(&"pickup_radius_mult")
+	hero.damage_taken_mult = run_state.stat_mult(&"damage_taken_mult")
+	hero.hp_regen = run_state.stat_total(&"hp_regen")
+
+
 ## Testing aid: "kampilan:8,bamboo_spear" grants each weapon at that level (default 1).
 ## Granted after the baseline DPS is taken, so spawn pressure rises as it would in a real run.
 func _grant_test_weapons(spec: String) -> void:
@@ -305,6 +315,20 @@ func _grant_test_weapons(spec: String) -> void:
 			continue
 		var level: int = parts[1].to_int() if parts.size() > 1 else 1
 		_grant_weapon(weapon_id, clampi(level, 1, weapon_data.max_level))
+
+
+## Testing aid: "passive_salakot:5,passive_banig" grants each passive at that level (default 1).
+func _grant_test_passives(spec: String) -> void:
+	for entry in spec.split(",", false):
+		var parts: PackedStringArray = entry.strip_edges().split(":")
+		var passive := DataRegistry.get_data(&"upgrades", StringName(parts[0])) as UpgradeData
+		if passive == null:
+			push_warning("[RunWorld] --passives: unknown passive '%s'" % parts[0])
+			continue
+		var level: int = parts[1].to_int() if parts.size() > 1 else 1
+		run_state.set_passive(passive, clampi(level, 1, passive.max_level))
+		RunLogger.record_build_choice(&"passive", passive.id, level)
+	_apply_passive_stats()
 
 
 func _weapons_for_pool() -> Array:

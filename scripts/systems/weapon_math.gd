@@ -20,9 +20,17 @@ static func damage(data: WeaponData, level: int, damage_mult: float = 1.0) -> fl
 	return data.base_damage * level_mult * damage_mult
 
 
-## Area multiplier at a level: base `area` grown by `area_per_level` each level after the first.
-static func area(data: WeaponData, level: int) -> float:
-	return data.area * (1.0 + data.area_per_level * float(level - 1))
+## Patterns whose size follows `area`: a bigger area hits more of the crowd.
+const AREA_PATTERNS: Array[WeaponData.Pattern] = [
+	WeaponData.Pattern.ORBIT, WeaponData.Pattern.ARC, WeaponData.Pattern.AURA,
+	WeaponData.Pattern.ZONE, WeaponData.Pattern.ZONE_TRAIL,
+]
+
+
+## Area multiplier at a level: base `area` grown by `area_per_level` each level after the first,
+## times any area passive (Habing Inabel).
+static func area(data: WeaponData, level: int, area_mult: float = 1.0) -> float:
+	return data.area * (1.0 + data.area_per_level * float(level - 1)) * area_mult
 
 
 ## Projectiles per volley (or orbs), including the "+1 every N levels" bonus.
@@ -34,8 +42,16 @@ static func projectile_count(data: WeaponData, level: int) -> int:
 
 
 ## Rough damage per second against enemies in range. Not a simulation: it exists so
-## "how strong is this build" can be compared across upgrades.
-static func estimated_dps(data: WeaponData, level: int, damage_mult: float = 1.0) -> float:
+## "how strong is this build" can be compared across upgrades. An area passive (`area_mult`)
+## scales area weapons only, as a stand-in for "hits more enemies", so spawn pressure counts it.
+static func estimated_dps(data: WeaponData, level: int, damage_mult: float = 1.0, area_mult: float = 1.0) -> float:
+	var single: float = _single_target_dps(data, level, damage_mult)
+	if data.pattern in AREA_PATTERNS:
+		return single * area_mult
+	return single
+
+
+static func _single_target_dps(data: WeaponData, level: int, damage_mult: float) -> float:
 	var hit: float = damage(data, level, damage_mult)
 	var per_second: float = hit / maxf(data.cooldown, 0.05)
 	var count: int = projectile_count(data, level)
