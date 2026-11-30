@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 6
+base_damage = 3.0
+cooldown = 3.0
+area = 1.0
+area_per_level = 0.06
+projectile_count = 1
+extra_projectile_every_levels = 4
+duration = 4.0
+hit_radius = 10.0
+target_range = 320.0
+reach = 55.0
+tick_interval = 0.5
+slow_factor = 0.6
+slow_seconds = 0.6
+color = Color(0.78, 0.78, 0.85, 1)
+max_level = 8
+damage_per_level = 0.15
+status_effect = &"calm"
+evolves_with_passive_id = &"passive_sampaguita"
+evolved_weapon_id = &"insenso"
+id = &"insenso"
+display_name = "Insenso"
+schema_version = 1
+source = "Filipino ritual incense, burned to ward off or appease spirits"
+notes = "Lingering smoke clouds on the nearest enemy: low damage, 40% slow, Calm tag for the M6 Balance system. Evolves with Sampaguita into Usok ng Ninuno (KAN-75); evolved_weapon_id points to itself until that weapon exists."

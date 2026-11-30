@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 2
+base_damage = 5.0
+cooldown = 1.0
+area = 1.0
+area_per_level = 0.08
+projectile_count = 1
+extra_projectile_every_levels = 0
+hit_radius = 10.0
+reach = 65.0
+tick_interval = 0.5
+knockback = 90.0
+color = Color(0.95, 0.93, 0.78, 1)
+max_level = 8
+damage_per_level = 0.15
+status_effect = &""
+evolves_with_passive_id = &""
+evolved_weapon_id = &""
+id = &"bawang"
+display_name = "Bawang"
+schema_version = 1
+source = "Filipino folk belief (garlic wards off the aswang)"
+notes = "Aura: hits everything within reach every 0.5 s and pushes it outward. Radius grows 8% per level."

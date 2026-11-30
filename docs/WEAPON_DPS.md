@@ -11,25 +11,41 @@ These are estimates for comparing weapons, not a simulation. They leave out the 
 that make each weapon feel different:
 
 - **Pierce and crowds:** Shadow Kris pierces 1 and Bamboo Spear pierces 4, so both deal more than this against a line of enemies. Kampilan hits everything in its 140° wedge at once.
-- **Range:** Kampilan reaches 95 px, Shadow Kris about 290 px, Spirit Staff about 590 px, Bamboo Spear about 576 px.
-- **Knockback:** Kampilan (220) and Bamboo Spear (180) push enemies away, buying time. Elites take a quarter of it.
-- **ARC extra swings:** they are counted at half value, since the back swing only finds a target some of the time.
-- **ORBIT:** counted at the expected uptime of the orbs.
+- **Area weapons hit everyone inside:** Bawang, Sulô and Insenso deal this damage to every enemy in the circle at once. Against 12 HP Tiyanak this matters more than the number: Insenso's low single-target figure still clears fodder (two smoke ticks at level 8).
+- **Range:** Kampilan reaches 95 px, Shadow Kris about 290 px, Spirit Staff about 590 px, Bamboo Spear about 576 px. Bawang's ring is 65 px (101 px at L8), and Insenso drops clouds up to 320 px away.
+- **Knockback and slows:** Kampilan (220), Bamboo Spear (180) and Bawang (90) push enemies away. Insenso slows by 40%. Elites take a quarter of the knockback and half the slow.
+- **Uptime assumptions:**
+  - ARC extra swings count at half value.
+  - ORBIT counts at the orbs' expected uptime.
+  - ZONE_TRAIL counts an enemy as standing in fire half the time.
+  - ZONE counts an enemy as inside a cloud 60% of the time.
 
-## Current numbers (2026-11-30, KAN-72)
+## Current numbers (2026-11-30, KAN-73)
 
 | Weapon | Pattern | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Asin | ORBIT | 5.8 | 6.6 | 7.5 | 10.5 | 11.6 | 12.7 | 15.6 | 16.8 |
 | Bamboo Spear | THROWN | 10.0 | 11.5 | 13.0 | 29.0 | 32.0 | 35.0 | 57.0 | 61.5 |
+| Bawang | AURA | 10.0 | 11.5 | 13.0 | 14.5 | 16.0 | 17.5 | 19.0 | 20.5 |
+| Insenso | ZONE | 3.6 | 4.1 | 4.7 | 5.2 | 5.8 | 6.3 | 6.8 | 7.4 |
 | Kampilan | ARC | 13.8 | 15.9 | 18.0 | 20.1 | 33.2 | 36.3 | 39.5 | 42.6 |
 | Shadow Kris | PROJECTILE | 10.9 | 12.5 | 14.2 | 31.6 | 34.9 | 38.2 | 62.2 | 67.1 |
 | Spirit Staff | PROJECTILE | 11.1 | 12.8 | 14.4 | 32.2 | 35.6 | 38.9 | 63.3 | 68.3 |
+| Sulô | ZONE_TRAIL | 10.0 | 11.5 | 13.0 | 14.5 | 16.0 | 17.5 | 19.0 | 20.5 |
 
 ## Batch 1 design intent (KAN-72)
 
 | Weapon | Role | Trade-off |
 |---|---|---|
-| Kampilan | Close-range crowd cutter, extra swing behind at level 5 | Lowest single-target DPS at L8, and you must stay close |
+| Kampilan | Close-range crowd cutter, extra swing behind at level 5 | Lowest single-target DPS of batch 1 at L8, and you must stay close |
 | Shadow Kris | Rapid daggers that pierce one enemy | Short range (about 290 px) |
 | Bamboo Spear | Slow, heavy volleys of parallel spears that pierce 4 and push back | Slow (one throw every 2.2 s), weak until the second spear at level 4 |
+
+## Batch 2 design intent (KAN-73)
+
+| Weapon | Role | Trade-off |
+|---|---|---|
+| Asin | Orbiting salt (unchanged since M1) | Low damage; protects your flanks |
+| Bawang | Garlic ring that hurts and repels everything close, every 0.5 s; grows 8% per level | Short reach; never hunts, only guards |
+| Sulô | Burning trail while you move; patches last 2.5 s | Nothing while you stand still; rewards kiting |
+| Insenso | Smoke clouds on the nearest enemy: low damage, 40% slow, Calm tag (M6); a second cloud at level 5 | Lowest single-target DPS; its job is control and the Usok ng Ninuno evolution (KAN-75) |

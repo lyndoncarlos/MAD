@@ -112,6 +112,29 @@ static func _check_weapon(weapon: WeaponData, path: String, ids: Dictionary, pro
 		problems.append("%s: knockback must be >= 0" % path)
 	if weapon.shot_length < 0.0:
 		problems.append("%s: shot_length must be >= 0" % path)
+	if weapon.area_per_level < 0.0:
+		problems.append("%s: area_per_level must be >= 0" % path)
+	if weapon.slow_factor <= 0.0 or weapon.slow_factor > 1.0:
+		problems.append("%s: slow_factor must be in (0, 1] (1 = no slow)" % path)
+	if weapon.slow_seconds < 0.0:
+		problems.append("%s: slow_seconds must be >= 0" % path)
+	if weapon.slow_factor < 1.0 and weapon.slow_seconds <= 0.0:
+		problems.append("%s: a slow needs slow_seconds > 0" % path)
+	var area_pattern: bool = weapon.pattern in [WeaponData.Pattern.AURA, WeaponData.Pattern.ZONE, WeaponData.Pattern.ZONE_TRAIL]
+	if area_pattern:
+		if weapon.reach <= 0.0:
+			problems.append("%s: reach (the radius) must be > 0 for AURA/ZONE/ZONE_TRAIL weapons" % path)
+		if weapon.tick_interval <= 0.0:
+			problems.append("%s: tick_interval must be > 0 for AURA/ZONE/ZONE_TRAIL weapons" % path)
+		if weapon.area <= 0.0:
+			problems.append("%s: area must be > 0" % path)
+	if weapon.pattern == WeaponData.Pattern.ZONE or weapon.pattern == WeaponData.Pattern.ZONE_TRAIL:
+		if weapon.duration <= 0.0:
+			problems.append("%s: duration (patch life) must be > 0" % path)
+	if weapon.pattern == WeaponData.Pattern.ZONE and weapon.target_range <= 0.0:
+		problems.append("%s: target_range must be > 0 for ZONE weapons" % path)
+	if weapon.pattern == WeaponData.Pattern.ZONE_TRAIL and weapon.trail_spacing < 0.0:
+		problems.append("%s: trail_spacing must be >= 0" % path)
 	if weapon.pattern == WeaponData.Pattern.ARC:
 		if weapon.reach <= 0.0:
 			problems.append("%s: reach must be > 0 for ARC weapons" % path)

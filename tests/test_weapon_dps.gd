@@ -52,6 +52,20 @@ func run() -> Array:
 	if absf(WeaponMath.estimated_dps(spear, 4) - 22.0 * 1.45 * 2.0 / 2.2) > 0.01:
 		failures.append("bamboo spear L4 dps should be 29.0, got %s" % WeaponMath.estimated_dps(spear, 4))
 
+	# Area weapons: damage per tick over the tick interval, times how often an enemy is inside.
+	var bawang: WeaponData = load("res://data/weapons/bawang.tres")
+	if absf(WeaponMath.estimated_dps(bawang, 1) - 5.0 / 0.5) > 0.01:
+		failures.append("bawang L1 dps should be 10.0, got %s" % WeaponMath.estimated_dps(bawang, 1))
+	var sulo: WeaponData = load("res://data/weapons/sulo.tres")
+	if absf(WeaponMath.estimated_dps(sulo, 1) - 8.0 / 0.4 * WeaponMath.TRAIL_UPTIME) > 0.01:
+		failures.append("sulo L1 dps should be 10.0, got %s" % WeaponMath.estimated_dps(sulo, 1))
+	var insenso: WeaponData = load("res://data/weapons/insenso.tres")
+	if absf(WeaponMath.estimated_dps(insenso, 1) - 3.0 / 0.5 * WeaponMath.ZONE_UPTIME) > 0.01:
+		failures.append("insenso L1 dps should be 3.6, got %s" % WeaponMath.estimated_dps(insenso, 1))
+	# Area growth: 1 + 0.08 * 7 at level 8.
+	if not is_equal_approx(WeaponMath.area(bawang, 8), 1.56):
+		failures.append("bawang L8 area should be 1.56, got %s" % WeaponMath.area(bawang, 8))
+
 	# RunState totals owned weapons, scaled by damage passives.
 	var curve := LevelCurveData.new()
 	var state := RunState.new(curve)

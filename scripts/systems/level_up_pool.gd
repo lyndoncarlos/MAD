@@ -72,6 +72,8 @@ static func _weapon_option(weapon: WeaponData, new_level: int) -> Dictionary:
 		var every: int = weapon.extra_projectile_every_levels
 		if every > 0 and (new_level - 1) % every == 0:
 			description += ", +1 %s" % _count_word(weapon.pattern)
+		if weapon.area_per_level > 0.0:
+			description += ", area +%d%%" % roundi(weapon.area_per_level * 100.0)
 	return {
 		"kind": "weapon",
 		"id": str(weapon.id),
@@ -104,6 +106,12 @@ static func _pattern_text(pattern: WeaponData.Pattern) -> String:
 			return "Sweeps a wide arc at the nearest enemy"
 		WeaponData.Pattern.THROWN:
 			return "Hurls a heavy spear through a line of enemies"
+		WeaponData.Pattern.AURA:
+			return "Hurts and repels everything near you"
+		WeaponData.Pattern.ZONE_TRAIL:
+			return "Leaves burning ground behind you as you move"
+		WeaponData.Pattern.ZONE:
+			return "Drops lingering clouds that hurt and slow"
 	return "A new way to fight"
 
 
@@ -116,4 +124,6 @@ static func _count_word(pattern: WeaponData.Pattern) -> String:
 			return "swing"
 		WeaponData.Pattern.THROWN:
 			return "spear"
+		WeaponData.Pattern.ZONE:
+			return "cloud"
 	return "projectile"

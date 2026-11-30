@@ -72,12 +72,22 @@ func shots() -> Array[Projectile]:
 	return result
 
 
-## Moves every live shot and enemy forward for `seconds`, rebuilding the grid each tick.
+func zones() -> Array[DamageZone]:
+	var result: Array[DamageZone] = []
+	for child in world.get_children():
+		if child is DamageZone and not child.is_queued_for_deletion():
+			result.append(child)
+	return result
+
+
+## Moves every live shot, zone and enemy forward for `seconds`, rebuilding the grid each tick.
 func simulate(seconds: float) -> void:
 	var ticks: int = ceili(seconds / STEP)
 	for t in ticks:
 		for shot in shots():
 			shot._physics_process(STEP)
+		for zone in zones():
+			zone.step(STEP)
 		for child in manager.get_children():
 			var enemy := child as Enemy
 			if enemy != null:

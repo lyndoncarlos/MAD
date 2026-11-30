@@ -11,6 +11,8 @@ signal died(enemy: Enemy)
 const KNOCKBACK_DECAY := 1000.0
 ## Elites shrug off most weapon knockback, so a spear cannot pin a Tiyanak Alpha in place.
 const ELITE_KNOCKBACK_SCALE := 0.25
+## Elites feel only this share of a slow: a 40% slow becomes 20%.
+const ELITE_SLOW_SCALE := 0.5
 
 enum State { BURROWED, BURSTING, CHASING, WINDUP, SPRINTING, LEAPING }
 
@@ -42,6 +44,9 @@ var _use_leap: bool = false
 var _charge_direction: Vector2 = Vector2.RIGHT
 var _charge_target: Vector2 = Vector2.ZERO
 var _leap_velocity: Vector2 = Vector2.ZERO
+## Movement multiplier from weapon slows (1.0 = normal) and how long it lasts.
+var _slow_factor: float = 1.0
+var _slow_left: float = 0.0
 
 
 ## Prepares a new or recycled node for a fresh enemy.
@@ -57,6 +62,8 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	is_charging = false
 	slammed.clear()
 	knockback = Vector2.ZERO
+	_slow_factor = 1.0
+	_slow_left = 0.0
 	_state = State.BURROWED if data.spawn_style == EnemyData.SpawnStyle.BURROW else State.CHASING
 	visible = true
 	queue_redraw()
@@ -74,6 +81,11 @@ func step(delta: float) -> void:
 	if knockback != Vector2.ZERO:
 		position += knockback * delta
 		knockback = knockback.move_toward(Vector2.ZERO, KNOCKBACK_DECAY * delta)
+	if _slow_left > 0.0:
+		_slow_left -= delta
+		if _slow_left <= 0.0:
+			_slow_factor = 1.0
+			queue_redraw()
 	_state_time += delta * (burrow_speed_mult if _state == State.BURROWED else 1.0)
 	match _state:
 		State.BURROWED:
@@ -108,6 +120,26 @@ func apply_knockback(velocity: Vector2) -> void:
 	knockback = velocity * (ELITE_KNOCKBACK_SCALE if data.is_elite else 1.0)
 
 
+## Weapon slow: moves at `factor` of normal speed (0.6 = 40% slower) for `seconds`.
+## Overlapping slows keep the strongest factor and the longest time. Leaps are not slowed
+## (their landing spot is already telegraphed).
+func apply_slow(factor: float, seconds: float) -> void:
+	if is_dying or not is_targetable() or factor >= 1.0 or seconds <= 0.0:
+		return
+	if data.is_elite:
+		factor = lerpf(1.0, factor, ELITE_SLOW_SCALE)
+	var was_slowed: bool = _slow_left > 0.0
+	_slow_factor = minf(_slow_factor, factor) if was_slowed else factor
+	_slow_left = maxf(_slow_left, seconds)
+	if not was_slowed:
+		queue_redraw()
+
+
+## Current movement multiplier from slows (1.0 when not slowed).
+func speed_mult() -> float:
+	return _slow_factor if _slow_left > 0.0 else 1.0
+
+
 func take_damage(amount: float) -> void:
 	if is_dying or _state == State.BURROWED:
 		return
@@ -137,7 +169,7 @@ func _update_burst(delta: float) -> void:
 	var speed: float = EnemyMotion.burst_speed(
 		_state_time, data.move_speed, data.emerge_speed_mult, data.emerge_burst_seconds
 	)
-	position += _burst_direction * speed * delta
+	position += _burst_direction * speed * speed_mult() * delta
 	if _state_time >= data.emerge_burst_seconds:
 		_state = State.CHASING
 		_state_time = 0.0
@@ -180,7 +212,7 @@ func _update_windup() -> void:
 
 
 func _update_sprint(delta: float) -> void:
-	position += _charge_direction * data.move_speed * data.sprint_speed_mult * delta
+	position += _charge_direction * data.move_speed * data.sprint_speed_mult * speed_mult() * delta
 	if _state_time >= data.sprint_seconds:
 		_end_ability()
 
@@ -204,7 +236,7 @@ func _chase(delta: float) -> void:
 	var to_hero: Vector2 = hero.position - position
 	var distance: float = to_hero.length()
 	if distance > 0.01:
-		position += to_hero / distance * data.move_speed * delta
+		position += to_hero / distance * data.move_speed * speed_mult() * delta
 
 
 func _draw() -> void:
@@ -229,6 +261,8 @@ func _draw() -> void:
 		# Motion streak behind the lunge.
 		draw_line(Vector2.ZERO, -_burst_direction * data.radius * 2.6, Color(1.0, 0.8, 0.8, 0.5), data.radius * 1.2)
 	draw_circle(Vector2.ZERO, data.radius, color)
+	if _slow_left > 0.0:
+		draw_arc(Vector2.ZERO, data.radius + 3.0, 0.0, TAU, 16, Color(0.8, 0.8, 0.85, 0.7), 2.0)
 
 
 func _draw_burrow_warning() -> void:

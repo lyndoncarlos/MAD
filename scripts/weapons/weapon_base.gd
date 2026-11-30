@@ -31,6 +31,11 @@ func current_projectile_count() -> int:
 	return WeaponMath.projectile_count(data, level)
 
 
+## Radius multiplier at the current level (`area` grown by `area_per_level`).
+func current_area() -> float:
+	return WeaponMath.area(data, level)
+
+
 ## Override in subclasses to react to level changes.
 func _on_level_changed() -> void:
 	pass

@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 
 
 func current_reach() -> float:
-	return data.reach * data.area
+	return data.reach * current_area()
 
 
 ## Swings once per projectile count toward `direction` (then behind, left, right).

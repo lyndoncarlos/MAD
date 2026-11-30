@@ -13,5 +13,11 @@ static func create(data: WeaponData) -> WeaponBase:
 			return ArcWeapon.new()
 		WeaponData.Pattern.THROWN:
 			return ThrownWeapon.new()
+		WeaponData.Pattern.AURA:
+			return AuraWeapon.new()
+		WeaponData.Pattern.ZONE_TRAIL:
+			return TrailWeapon.new()
+		WeaponData.Pattern.ZONE:
+			return ZoneWeapon.new()
 	push_error("[WeaponFactory] no behaviour for pattern %d (weapon '%s')" % [data.pattern, str(data.id)])
 	return null
