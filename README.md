@@ -74,7 +74,7 @@ See `docs/SPAWN_TUNING.md` for the formula, tables and a tuning guide.
 | 20-minute run director: phases, run end at 20:00, Blood Moon meter | **done** (`RunDirector`): Dusk/Night/Midnight/Pre-dawn, win screen at 20:00, 100 kills fill the meter, then 20 s of Blood Moon (x1.4 spawns, x2 Sinag) |
 | Elites and a chest reward | **done**: Tiyanak Alpha at minutes 4, 8, 12, 16; always drops a chest that opens a free upgrade choice |
 | Pickups: health herb and Sinag magnet | **done**: 2% herb (+25 HP), 0.6% magnet (pulls all Sinag) per kill |
-| Full HUD and Fun check #2 | HUD shows phase, Blood Moon meter, banners and build list. **Fun check #2 is yours to play**: `docs/FUN_CHECK_2.md` |
+| Full HUD and Fun check #2 | **done**: HUD shows phase, Blood Moon meter, banners and build list. Second playtest passed after the rebalance: `docs/FUN_CHECK_2.md` |
 
 Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--start-minute=3.9` for the first elite).
 
@@ -83,9 +83,9 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 - One regular enemy type plus one elite, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- Written without access to the Godot editor, so **not yet run**. Run the test suite first; expect to fix small things.
+- All 16 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 
 ## Next
-Play Fun check #2 (`docs/FUN_CHECK_2.md`), tune from what you find, then M3.
+M3.
