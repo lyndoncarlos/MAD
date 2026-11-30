@@ -9,6 +9,8 @@ extends Node2D
 signal died(enemy: Enemy)
 
 const KNOCKBACK_DECAY := 1000.0
+## Elites shrug off most weapon knockback, so a spear cannot pin a Tiyanak Alpha in place.
+const ELITE_KNOCKBACK_SCALE := 0.25
 
 enum State { BURROWED, BURSTING, CHASING, WINDUP, SPRINTING, LEAPING }
 
@@ -97,6 +99,13 @@ func step(delta: float) -> void:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			queue_redraw()
+
+
+## Weapon knockback: `velocity` in pixels per second, scaled down for elites.
+func apply_knockback(velocity: Vector2) -> void:
+	if is_dying or not is_targetable():
+		return
+	knockback = velocity * (ELITE_KNOCKBACK_SCALE if data.is_elite else 1.0)
 
 
 func take_damage(amount: float) -> void:

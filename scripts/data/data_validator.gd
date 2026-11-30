@@ -108,7 +108,18 @@ static func _check_weapon(weapon: WeaponData, path: String, ids: Dictionary, pro
 		problems.append("%s: extra_projectile_every_levels must be >= 0" % path)
 	if weapon.pierce < 0:
 		problems.append("%s: pierce must be >= 0" % path)
-	if weapon.pattern == WeaponData.Pattern.PROJECTILE:
+	if weapon.knockback < 0.0:
+		problems.append("%s: knockback must be >= 0" % path)
+	if weapon.shot_length < 0.0:
+		problems.append("%s: shot_length must be >= 0" % path)
+	if weapon.pattern == WeaponData.Pattern.ARC:
+		if weapon.reach <= 0.0:
+			problems.append("%s: reach must be > 0 for ARC weapons" % path)
+		if weapon.arc_degrees <= 0.0 or weapon.arc_degrees > 360.0:
+			problems.append("%s: arc_degrees must be in (0, 360] for ARC weapons" % path)
+		if weapon.area <= 0.0:
+			problems.append("%s: area must be > 0" % path)
+	if weapon.pattern == WeaponData.Pattern.PROJECTILE or weapon.pattern == WeaponData.Pattern.THROWN:
 		if weapon.projectile_speed <= 0.0:
 			problems.append("%s: projectile_speed must be > 0" % path)
 		if weapon.duration <= 0.0:

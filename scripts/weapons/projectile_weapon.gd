@@ -22,18 +22,26 @@ func _physics_process(delta: float) -> void:
 
 func _fire_volley(direction: Vector2) -> void:
 	var count: int = current_projectile_count()
-	var damage: float = current_damage()
 	for i in count:
 		var offset: float = (float(i) - float(count - 1) / 2.0) * SPREAD_RADIANS
-		var shot := Projectile.new()
-		shot.setup(
-			hero.enemies,
-			hero.position,
-			direction.rotated(offset),
-			data.projectile_speed,
-			damage,
-			data.duration,
-			data.hit_radius,
-			data.pierce
-		)
-		hero.get_parent().add_child(shot)
+		_launch(hero.position, direction.rotated(offset))
+
+
+## Creates one shot from this weapon's numbers and adds it to the world (the hero's parent).
+func _launch(start: Vector2, direction: Vector2) -> Projectile:
+	var shot := Projectile.new()
+	shot.setup(
+		hero.enemies,
+		start,
+		direction,
+		data.projectile_speed,
+		current_damage(),
+		data.duration,
+		data.hit_radius,
+		data.pierce
+	)
+	shot.knockback = data.knockback
+	shot.length = data.shot_length
+	shot.color = data.color
+	hero.get_parent().add_child(shot)
+	return shot

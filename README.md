@@ -41,6 +41,9 @@ godot --headless --script res://tests/run_tests.gd
 | `test_enemy_manager` | pooling reuses nodes, recycled enemies are reset, counts, separation, burrowed enemies stay out of the grid, far-off enemies are recycled near the hero (not despawned, not a kill) |
 | `test_separation` | push-apart maths on packed arrays matches a brute-force reference; slicing, caps, stacked circles |
 | `test_benchmark_stats` | percentiles, phase stats, simulation speed and the PASS/FAIL verdict |
+| `test_weapon_kampilan` | sweep geometry, fixed-seed crowd vs. an independent reference, level 5 back swing, burrowed immunity, elite knockback |
+| `test_weapon_shadow_kris` | pierce limit along a fixed-seed line, short range, extra dagger at level 4 |
+| `test_weapon_bamboo_spear` | whole-shaft hits, pierce and knockback along a fixed-seed line, parallel lanes at level 4 |
 
 ## M1 Jira stories mapped to files
 | Story | Where |
@@ -78,12 +81,20 @@ See `docs/SPAWN_TUNING.md` for the formula, tables and a tuning guide.
 
 Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--start-minute=3.9` for the first elite).
 
+## M3 progress
+| Part | Status |
+|---|---|
+| Weapons batch 1 (KAN-72): Spirit Staff, Kampilan, Shadow Kris, Bamboo Spear | **done**: new ARC (melee sweep) and THROWN (parallel spears) patterns, knockback, DPS log in `docs/WEAPON_DPS.md`. Playtested and accepted |
+
+Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
+Regenerate the DPS table after changing weapon numbers: `godot --headless --script res://scripts/tools/weapon_dps_table.gd`.
+
 ## What is still deliberately simple
 - Sinag pickups and projectiles are individual nodes (not pooled). Fine for now; see the "if it fails" list in `docs/PERFORMANCE.md`.
-- One regular enemy type plus one elite, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
+- One regular enemy type plus one elite, five weapons, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 16 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 19 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

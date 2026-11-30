@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 0
+base_damage = 6.0
+cooldown = 0.55
+area = 1.0
+projectile_count = 1
+extra_projectile_every_levels = 3
+duration = 0.45
+projectile_speed = 650.0
+hit_radius = 6.0
+pierce = 1
+target_range = 300.0
+color = Color(0.6, 0.45, 0.9, 1)
+max_level = 8
+damage_per_level = 0.15
+status_effect = &""
+evolves_with_passive_id = &""
+evolved_weapon_id = &""
+id = &"shadow_kris"
+display_name = "Shadow Kris"
+schema_version = 1
+source = "Moro blade traditions of Mindanao and Sulu (kalis)"
+notes = "Fast, short-range daggers that pierce one enemy. Hassan Al-Rashid's starting weapon (KAN-71); name and framing pending cultural review (KAN-71, KAN-106)."

@@ -40,6 +40,18 @@ func run() -> Array:
 	if absf(WeaponMath.estimated_dps(_asin(), 1) - 5.775) > 0.01:
 		failures.append("asin L1 dps should be about 5.78, got %s" % WeaponMath.estimated_dps(_asin(), 1))
 
+	# ARC (Kampilan): 18 / 1.3 s at L1. At L5 damage is 28.8 and the extra back swing is
+	# worth half a swing: 28.8 / 1.3 * 1.5.
+	var kampilan: WeaponData = load("res://data/weapons/kampilan.tres")
+	if absf(WeaponMath.estimated_dps(kampilan, 1) - 18.0 / 1.3) > 0.01:
+		failures.append("kampilan L1 dps should be 13.85, got %s" % WeaponMath.estimated_dps(kampilan, 1))
+	if absf(WeaponMath.estimated_dps(kampilan, 5) - 28.8 / 1.3 * 1.5) > 0.01:
+		failures.append("kampilan L5 dps should be 33.23, got %s" % WeaponMath.estimated_dps(kampilan, 5))
+	# THROWN (Bamboo Spear) counts every spear: L4 = 22 * 1.45 * 2 / 2.2.
+	var spear: WeaponData = load("res://data/weapons/bamboo_spear.tres")
+	if absf(WeaponMath.estimated_dps(spear, 4) - 22.0 * 1.45 * 2.0 / 2.2) > 0.01:
+		failures.append("bamboo spear L4 dps should be 29.0, got %s" % WeaponMath.estimated_dps(spear, 4))
+
 	# RunState totals owned weapons, scaled by damage passives.
 	var curve := LevelCurveData.new()
 	var state := RunState.new(curve)

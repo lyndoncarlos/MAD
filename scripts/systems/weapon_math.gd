@@ -5,6 +5,9 @@ extends RefCounted
 
 ## Chance that one orbiting orb is touching a given enemy at any moment (rough estimate).
 const ORBIT_SINGLE_ORB_UPTIME := 0.35
+## ARC: the forward swing always counts; each extra swing (behind, to the sides) only finds
+## a target some of the time, so it is worth this fraction of a full swing.
+const ARC_EXTRA_SWING_VALUE := 0.5
 
 
 static func damage(data: WeaponData, level: int, damage_mult: float = 1.0) -> float:
@@ -26,8 +29,10 @@ static func estimated_dps(data: WeaponData, level: int, damage_mult: float = 1.0
 	var per_second: float = damage(data, level, damage_mult) / maxf(data.cooldown, 0.05)
 	var count: int = projectile_count(data, level)
 	match data.pattern:
-		WeaponData.Pattern.PROJECTILE:
+		WeaponData.Pattern.PROJECTILE, WeaponData.Pattern.THROWN:
 			return per_second * float(count)
+		WeaponData.Pattern.ARC:
+			return per_second * (1.0 + ARC_EXTRA_SWING_VALUE * float(count - 1))
 		WeaponData.Pattern.ORBIT:
 			# One hit per enemy per cooldown, but more orbs means more of the time in contact.
 			var uptime: float = 1.0 - pow(1.0 - ORBIT_SINGLE_ORB_UPTIME, float(count))

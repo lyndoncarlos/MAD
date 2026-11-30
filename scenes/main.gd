@@ -5,6 +5,7 @@ extends Node2D
 ##
 ## Fixed seed:  godot --path . -- --seed=12345
 ## Jump ahead (testing): godot --path . -- --start-minute=19.9
+## Try weapons (testing):  godot --path . -- --weapons=kampilan:8,bamboo_spear:4  (id or id:level)
 ## The world root must stay at the origin (projectiles use world coordinates).
 
 const HERO_SCENE: PackedScene = preload("res://scenes/heroes/hero.tscn")
@@ -86,6 +87,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--start-minute="):
 			run_time = arg.trim_prefix("--start-minute=").to_float() * 60.0  # testing aid
+		elif arg.begins_with("--weapons="):
+			_grant_test_weapons(arg.trim_prefix("--weapons="))  # testing aid
 
 
 func _physics_process(delta: float) -> void:
@@ -288,6 +291,20 @@ func _grant_weapon(weapon_id: StringName, level: int) -> void:
 	run_state.set_weapon(weapon_data, level)
 	hero.set_weapon(weapon_data, level, run_state)
 	RunLogger.record_build_choice(&"weapon", weapon_id, level)
+
+
+## Testing aid: "kampilan:8,bamboo_spear" grants each weapon at that level (default 1).
+## Granted after the baseline DPS is taken, so spawn pressure rises as it would in a real run.
+func _grant_test_weapons(spec: String) -> void:
+	for entry in spec.split(",", false):
+		var parts: PackedStringArray = entry.strip_edges().split(":")
+		var weapon_id := StringName(parts[0])
+		var weapon_data := DataRegistry.get_data(&"weapons", weapon_id) as WeaponData
+		if weapon_data == null:
+			push_warning("[RunWorld] --weapons: unknown weapon '%s'" % parts[0])
+			continue
+		var level: int = parts[1].to_int() if parts.size() > 1 else 1
+		_grant_weapon(weapon_id, clampi(level, 1, weapon_data.max_level))
 
 
 func _weapons_for_pool() -> Array:

@@ -71,7 +71,7 @@ static func _weapon_option(weapon: WeaponData, new_level: int) -> Dictionary:
 		description = "Damage +%d%%" % roundi(weapon.damage_per_level * 100.0)
 		var every: int = weapon.extra_projectile_every_levels
 		if every > 0 and (new_level - 1) % every == 0:
-			description += ", +1 projectile"
+			description += ", +1 %s" % _count_word(weapon.pattern)
 	return {
 		"kind": "weapon",
 		"id": str(weapon.id),
@@ -100,4 +100,20 @@ static func _pattern_text(pattern: WeaponData.Pattern) -> String:
 			return "Fires at the nearest enemy"
 		WeaponData.Pattern.ORBIT:
 			return "Orbs circle you and hurt what they touch"
+		WeaponData.Pattern.ARC:
+			return "Sweeps a wide arc at the nearest enemy"
+		WeaponData.Pattern.THROWN:
+			return "Hurls a heavy spear through a line of enemies"
 	return "A new way to fight"
+
+
+## What the "+1 every N levels" bonus adds, in words.
+static func _count_word(pattern: WeaponData.Pattern) -> String:
+	match pattern:
+		WeaponData.Pattern.ORBIT:
+			return "orb"
+		WeaponData.Pattern.ARC:
+			return "swing"
+		WeaponData.Pattern.THROWN:
+			return "spear"
+	return "projectile"
