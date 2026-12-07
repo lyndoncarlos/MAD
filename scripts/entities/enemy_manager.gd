@@ -19,6 +19,8 @@ extends Node2D
 ## is recycled.
 
 signal enemy_died(enemy: Enemy)
+## A thief got away: not a kill, no drops.
+signal enemy_escaped(enemy: Enemy)
 
 const CELL_SIZE := 32.0
 const GRID_HALF_EXTENT := 3072.0
@@ -36,6 +38,9 @@ const RECYCLE_CHECK_EVERY := 10
 const SLAM_REACH := 8.0
 
 var hero: Hero
+## Late-run scaling applied to non-elite enemies as they spawn (set by the run scene).
+var spawn_hp_mult: float = 1.0
+var spawn_damage_mult: float = 1.0
 ## Callable(enemy_data: EnemyData) -> Vector2: a world position near the hero for a recycled
 ## enemy. Set by the run scene. Leave unset to disable recycling.
 var recycle_picker: Callable = Callable()
@@ -75,11 +80,14 @@ func spawn(enemy_data: EnemyData, where: Vector2) -> Enemy:
 	if _pool.is_empty():
 		enemy = Enemy.new()
 		enemy.died.connect(_on_enemy_died)
+		enemy.shot_fired.connect(_on_shot_fired)
+		enemy.escaped.connect(_on_enemy_escaped)
 		add_child(enemy)
 		total_created += 1
 	else:
 		enemy = _pool.pop_back()
 	enemy.reset(enemy_data, hero)
+	_apply_scaling(enemy)
 	enemy.serial = _next_serial
 	_next_serial += 1
 	enemy.position = where
@@ -170,7 +178,10 @@ func _recycle_far() -> void:
 		if enemy.position.distance_squared_to(hero_position) <= limit_sq:
 			continue
 		var where: Vector2 = recycle_picker.call(enemy.data)
+		var loot: float = enemy.stolen_xp
 		enemy.reset(enemy.data, hero)
+		_apply_scaling(enemy)
+		enemy.stolen_xp = loot  # a recycled thief keeps what it took
 		enemy.serial = _next_serial
 		_next_serial += 1
 		enemy.position = where
@@ -224,8 +235,40 @@ func _rebuild_grid() -> void:
 			_grid_max_radius = maxf(_grid_max_radius, enemy.data.radius)
 
 
+## Elites have their own growth, so only the rank and file are scaled.
+func _apply_scaling(enemy: Enemy) -> void:
+	if enemy.data.is_elite:
+		return
+	enemy.hp = enemy.data.max_hp * spawn_hp_mult
+	enemy.damage_mult = spawn_damage_mult
+
+
+func _on_enemy_escaped(enemy: Enemy) -> void:
+	_remove_from_counts(enemy)  # not a kill: enemy_died is not raised
+	enemy_escaped.emit(enemy)
+
+
+## Live enemies that snatch Sinag (usually none or a couple).
+func thieves() -> Array[Enemy]:
+	var result: Array[Enemy] = []
+	for enemy in _active:
+		if enemy.data.steals_sinag and enemy.is_targetable():
+			result.append(enemy)
+	return result
+
+
+func _on_shot_fired(enemy: Enemy, direction: Vector2) -> void:
+	var shot := EnemyShot.new()
+	shot.setup(hero, enemy.position, direction, enemy.data, enemy.damage_mult)
+	add_child(shot)
+
+
 func _on_enemy_died(enemy: Enemy) -> void:
+	_remove_from_counts(enemy)
+	enemy_died.emit(enemy)
+
+
+func _remove_from_counts(enemy: Enemy) -> void:
 	_alive -= 1
 	_alive_by_id[enemy.data.id] = _alive_by_id.get(enemy.data.id, 1) - 1
 	_dead_pending = true
-	enemy_died.emit(enemy)

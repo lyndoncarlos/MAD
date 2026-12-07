@@ -167,6 +167,14 @@ static func _check_weapon(weapon: WeaponData, path: String, ids: Dictionary, pro
 
 
 static func _check_enemy(enemy: EnemyData, path: String, problems: Array[String]) -> void:
+	if enemy.ranged_range > 0.0 and (enemy.ranged_cooldown <= 0.0 or enemy.shot_speed <= 0.0 or enemy.shot_damage < 0.0 or enemy.shot_radius <= 0.0):
+		problems.append("%s: a ranged enemy needs ranged_cooldown, shot_speed and shot_radius > 0" % path)
+	if enemy.fade_interval > 0.0 and enemy.fade_seconds <= 0.0:
+		problems.append("%s: fade_seconds must be > 0 when the enemy fades" % path)
+	if enemy.blink_interval > 0.0 and enemy.blink_distance <= 0.0:
+		problems.append("%s: blink_distance must be > 0 when the enemy blinks" % path)
+	if enemy.steals_sinag and enemy.steal_radius <= 0.0:
+		problems.append("%s: steal_radius must be > 0 for a Sinag thief" % path)
 	if enemy.max_hp <= 0.0:
 		problems.append("%s: max_hp must be > 0" % path)
 	if enemy.move_speed < 0.0:

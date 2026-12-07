@@ -7,12 +7,18 @@ extends Node2D
 ## class uses `position`, not `global_position`.
 
 signal died(enemy: Enemy)
+## A ranged enemy threw something; the manager turns it into an EnemyShot.
+signal shot_fired(enemy: Enemy, direction: Vector2)
+## A fleeing thief got far enough away; the manager removes it without a kill.
+signal escaped(enemy: Enemy)
 
 const KNOCKBACK_DECAY := 1000.0
 ## Elites shrug off most weapon knockback, so a spear cannot pin a Tiyanak Alpha in place.
 const ELITE_KNOCKBACK_SCALE := 0.25
 ## Elites feel only this share of a slow: a 40% slow becomes 20%.
 const ELITE_SLOW_SCALE := 0.5
+## A blink never lands closer to the hero than this.
+const BLINK_MIN_HERO_DISTANCE := 70.0
 
 enum State { BURROWED, BURSTING, CHASING, WINDUP, SPRINTING, LEAPING }
 
@@ -47,6 +53,14 @@ var _leap_velocity: Vector2 = Vector2.ZERO
 ## Movement multiplier from weapon slows (1.0 = normal) and how long it lasts.
 var _slow_factor: float = 1.0
 var _slow_left: float = 0.0
+var _throw_left: float = 0.0
+var _fade_in_left: float = 0.0  # time until the next fade
+var _faded_left: float = 0.0  # time left faded (> 0 means out of sight)
+var _blink_left: float = 0.0
+## Sinag this enemy has snatched; given back when it dies.
+var stolen_xp: float = 0.0
+## Late-run scaling of contact and shot damage, set by the manager at spawn.
+var damage_mult: float = 1.0
 
 
 ## Prepares a new or recycled node for a fresh enemy.
@@ -64,6 +78,13 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	knockback = Vector2.ZERO
 	_slow_factor = 1.0
 	_slow_left = 0.0
+	_throw_left = data.ranged_cooldown
+	_fade_in_left = data.fade_interval
+	_faded_left = 0.0
+	_blink_left = data.blink_interval
+	stolen_xp = 0.0
+	damage_mult = 1.0
+	self_modulate.a = 1.0
 	_state = State.BURROWED if data.spawn_style == EnemyData.SpawnStyle.BURROW else State.CHASING
 	visible = true
 	queue_redraw()
@@ -71,7 +92,12 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 
 ## False while burrowed or dying: weapons must not aim at or hit it.
 func is_targetable() -> bool:
-	return not is_dying and _state != State.BURROWED
+	return not is_dying and _state != State.BURROWED and not is_faded()
+
+
+## Out of sight (Sigbin): weapons cannot aim at or hit it, and it cannot hurt the hero.
+func is_faded() -> bool:
+	return _faded_left > 0.0
 
 
 ## Called once per physics frame by EnemyManager.
@@ -96,8 +122,7 @@ func step(delta: float) -> void:
 		State.BURSTING:
 			_update_burst(delta)
 		State.CHASING:
-			_chase(delta)
-			_tick_ability(delta)
+			_update_chasing(delta)
 		State.WINDUP:
 			_update_windup()
 		State.SPRINTING:
@@ -105,8 +130,8 @@ func step(delta: float) -> void:
 		State.LEAPING:
 			_update_leap(delta)
 
-	if _state != State.LEAPING and position.distance_to(hero.position) <= data.radius + Hero.DRAW_RADIUS:
-		hero.take_damage(data.contact_damage, data.id)
+	if _state != State.LEAPING and not is_faded() and position.distance_to(hero.position) <= data.radius + Hero.DRAW_RADIUS:
+		hero.take_damage(data.contact_damage * damage_mult, data.id)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -141,8 +166,10 @@ func speed_mult() -> float:
 
 
 func take_damage(amount: float) -> void:
-	if is_dying or _state == State.BURROWED:
+	if is_dying or _state == State.BURROWED or is_faded():
 		return
+	if _state == State.LEAPING:
+		amount *= data.leap_damage_taken_mult
 	hp -= amount
 	DamageNumber.spawn(get_parent(), position, amount)
 	_flash_left = 0.08
@@ -186,7 +213,12 @@ func _tick_ability(delta: float) -> void:
 	_ability_left -= delta
 	if _ability_left > 0.0:
 		return
-	_use_leap = combat_rng.chance(data.leap_chance, RunRng.COMBAT)
+	_start_ability(combat_rng.chance(data.leap_chance, RunRng.COMBAT))
+
+
+## Locks the target and begins the telegraph for a leap or a sprint.
+func _start_ability(leap: bool) -> void:
+	_use_leap = leap
 	var to_hero: Vector2 = hero.position - position
 	_charge_direction = to_hero.normalized() if to_hero.length() > 0.01 else Vector2.RIGHT
 	_charge_target = hero.position
@@ -232,6 +264,91 @@ func _end_ability() -> void:
 	queue_redraw()
 
 
+## Normal pursuit, plus whatever this enemy's data adds: fading, blinking, throwing, charging.
+func _update_chasing(delta: float) -> void:
+	if is_fleeing():
+		_flee(delta)
+		return
+	if is_faded():
+		_faded_left -= delta
+		_chase(delta)
+		if _faded_left <= 0.0:
+			_reappear()
+		return
+	if data.fade_interval > 0.0:
+		_fade_in_left -= delta
+		if _fade_in_left <= 0.0:
+			_faded_left = data.fade_seconds
+			self_modulate.a = 0.18
+			return
+	if data.blink_interval > 0.0:
+		_blink_left -= delta
+		if _blink_left <= 0.0:
+			_blink()
+			_blink_left = data.blink_interval
+	if data.ranged_range > 0.0:
+		_update_ranged(delta)
+	else:
+		_chase(delta)
+	_tick_ability(delta)
+
+
+## Running off with a big haul.
+func is_fleeing() -> bool:
+	return data.flee_loot > 0.0 and stolen_xp >= data.flee_loot
+
+
+func _flee(delta: float) -> void:
+	var away: Vector2 = position - hero.position
+	var direction: Vector2 = away.normalized() if away.length() > 0.01 else Vector2.RIGHT
+	position += direction * data.flee_speed * speed_mult() * delta
+	queue_redraw()  # pulsing ring
+	if position.distance_to(hero.position) >= data.escape_distance:
+		is_dying = true
+		visible = false
+		escaped.emit(self)
+
+
+func _reappear() -> void:
+	_faded_left = 0.0
+	_fade_in_left = data.fade_interval
+	self_modulate.a = 1.0
+	_start_ability(true)  # pounce from where it surfaced
+
+
+## Approaches until in range, then stands, aims and throws.
+func _update_ranged(delta: float) -> void:
+	var to_hero: Vector2 = hero.position - position
+	var in_range: bool = to_hero.length() <= data.ranged_range
+	if not in_range:
+		_chase(delta)
+	var was_aiming: bool = _throw_left <= data.aim_seconds
+	# Out of range the throw is held just before aiming, so every throw is telegraphed.
+	_throw_left = maxf(_throw_left - delta, 0.0 if in_range else data.aim_seconds + 0.01)
+	if was_aiming != (_throw_left <= data.aim_seconds):
+		queue_redraw()
+	if in_range and _throw_left <= 0.0:
+		_throw_left = data.ranged_cooldown
+		shot_fired.emit(self, to_hero.normalized())
+		queue_redraw()
+
+
+## Jumps sideways-and-forward by a seeded angle, never right on top of the hero.
+func _blink() -> void:
+	var to_hero: Vector2 = hero.position - position
+	if to_hero.length() < 0.01:
+		return
+	var turn: float = PI / 3.0
+	if combat_rng != null:
+		turn = combat_rng.float_range(-PI / 2.0, PI / 2.0, RunRng.COMBAT)
+	var landing: Vector2 = position + to_hero.normalized().rotated(turn) * data.blink_distance
+	var from_hero: Vector2 = landing - hero.position
+	if from_hero.length() < BLINK_MIN_HERO_DISTANCE:
+		var away: Vector2 = from_hero.normalized() if from_hero.length() > 0.01 else -to_hero.normalized()
+		landing = hero.position + away * BLINK_MIN_HERO_DISTANCE
+	position = landing
+
+
 func _chase(delta: float) -> void:
 	var to_hero: Vector2 = hero.position - position
 	var distance: float = to_hero.length()
@@ -261,6 +378,13 @@ func _draw() -> void:
 		# Motion streak behind the lunge.
 		draw_line(Vector2.ZERO, -_burst_direction * data.radius * 2.6, Color(1.0, 0.8, 0.8, 0.5), data.radius * 1.2)
 	draw_circle(Vector2.ZERO, data.radius, color)
+	if data.ranged_range > 0.0 and _throw_left <= data.aim_seconds:
+		draw_arc(Vector2.ZERO, data.radius + 5.0, 0.0, TAU, 16, Color(1.0, 0.85, 0.3, 0.9), 2.0)
+	if is_fleeing():
+		var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 90.0)
+		draw_arc(Vector2.ZERO, data.radius + 6.0 + 5.0 * pulse, 0.0, TAU, 20, Color(1.0, 0.9, 0.2), 3.0)
+	if stolen_xp > 0.0:
+		draw_circle(Vector2(0.0, -data.radius - 6.0), 4.0, Color(0.4, 0.95, 0.9))
 	if _slow_left > 0.0:
 		draw_arc(Vector2.ZERO, data.radius + 3.0, 0.0, TAU, 16, Color(0.8, 0.8, 0.85, 0.7), 2.0)
 

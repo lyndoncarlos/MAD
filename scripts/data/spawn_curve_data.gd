@@ -16,3 +16,25 @@ extends BaseData
 @export var power_bonus: float = 0.15
 @export var min_pressure: float = 1.0
 @export var max_pressure: float = 2.0
+
+@export_group("Late game")
+## From this minute, non-elite enemies grow tougher and hit harder, in a straight ramp that
+## reaches the two multipliers at the end of the run.
+@export var late_start_minute: float = 8.0
+@export var late_hp_mult: float = 1.0
+@export var late_damage_mult: float = 1.0
+## Extra enemy HP for each evolved weapon the hero holds (0.15 = +15% each).
+@export var evolution_hp_bonus: float = 0.0
+
+
+## 0.0 until `late_start_minute`, 1.0 at the end of the run.
+func late_progress(minute: float) -> float:
+	return clampf((minute - late_start_minute) / maxf(duration_minutes - late_start_minute, 0.01), 0.0, 1.0)
+
+
+func enemy_hp_mult(minute: float, evolutions: int = 0) -> float:
+	return lerpf(1.0, late_hp_mult, late_progress(minute)) * (1.0 + evolution_hp_bonus * float(evolutions))
+
+
+func enemy_damage_mult(minute: float) -> float:
+	return lerpf(1.0, late_damage_mult, late_progress(minute))

@@ -7,6 +7,7 @@ var _world: RunWorld
 var _xp_bar: ProgressBar
 var _hp_bar: ProgressBar
 var _regen_label: Label
+var _markers: ThiefMarkers
 var _level_label: Label
 var _timer_label: Label
 var _info_label: Label
@@ -21,6 +22,10 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_markers = ThiefMarkers.new()
+	add_child(_markers)
+	_markers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 	_xp_bar = ProgressBar.new()
 	_xp_bar.show_percentage = false
 	_xp_bar.min_value = 0.0
@@ -123,3 +128,4 @@ func _process(_delta: float) -> void:
 	_moon_bar.modulate = Color(1.0, 0.2, 0.2) if director.is_blood_moon() else Color(0.7, 0.3, 0.4)
 	_banner_label.text = _world.banner()
 	_build_label.text = state.build_summary()
+	_markers.show_for(_world.enemies.thieves())

@@ -89,6 +89,15 @@ func weapon_data(id: StringName) -> WeaponData:
 	return _weapon_data.get(id, null)
 
 
+## How many owned weapons are evolutions.
+func evolution_count() -> int:
+	var total := 0
+	for id in _weapons:
+		if _weapon_data.has(id) and (_weapon_data[id] as WeaponData).is_evolution:
+			total += 1
+	return total
+
+
 func weapon_count() -> int:
 	return _weapons.size()
 

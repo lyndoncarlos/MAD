@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+max_hp = 120.0
+move_speed = 75.0
+contact_damage = 6.0
+xp_value = 8.0
+radius = 12.0
+body_color = Color(0.65, 0.9, 0.55, 1)
+blink_interval = 2.5
+blink_distance = 110.0
+steals_sinag = true
+steal_radius = 60.0
+flee_loot = 300.0
+flee_speed = 130.0
+escape_distance = 900.0
+id = &"gatui"
+display_name = "Gatui"
+schema_version = 1
+source = "Ifugao (the gatui, described by Barton 1946 and Jocano 1968 as divinities of practical jokes)"
+notes = "Rare trickster: blinks around and snatches loose Sinag, which drops again when it is defeated. Shown only as a trickster by design; other parts of the belief are deliberately not depicted. Cultural review skipped by the project owner on 2026-12-07; revisit before public release."

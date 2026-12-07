@@ -46,7 +46,38 @@ const MAX_RADIUS := 40.0
 @export var leap_seconds: float = 0.55
 ## How high the leap looks (pixels). Visual only.
 @export var leap_height: float = 46.0
+## Share of damage taken while in the air (0.25 = a leaping Sigbin shrugs off 75%).
+@export var leap_damage_taken_mult: float = 1.0
 ## While sprinting or leaping, other (non-elite) enemies touched on the way take this much
 ## damage and are knocked away. 0 turns the slam off.
 @export var slam_damage: float = 0.0
 @export var slam_knockback: float = 420.0
+
+@export_group("Ranged attack")
+## Stops this far from the hero and throws dodgeable shots (Red Duwende). 0 = no ranged attack.
+@export var ranged_range: float = 0.0
+@export var ranged_cooldown: float = 3.0
+## Seconds of visible aiming before each throw.
+@export var aim_seconds: float = 0.4
+@export var shot_speed: float = 170.0
+@export var shot_damage: float = 5.0
+@export var shot_radius: float = 5.0
+
+@export_group("Fade")
+## While chasing, every `fade_interval` seconds it fades from sight (Sigbin): untargetable and
+## harmless for `fade_seconds`, still closing in, then it reappears and leaps. 0 = never fades.
+@export var fade_interval: float = 0.0
+@export var fade_seconds: float = 1.8
+
+@export_group("Trickster")
+## While chasing, every `blink_interval` seconds it jumps `blink_distance` pixels (Gatui). 0 = never.
+@export var blink_interval: float = 0.0
+@export var blink_distance: float = 100.0
+## Snatches Sinag lying within `steal_radius`; the stolen amount drops again when it dies.
+@export var steals_sinag: bool = false
+@export var steal_radius: float = 60.0
+## Once it holds this much Sinag it runs from the hero (0 = never). If it gets
+## `escape_distance` away it is gone, loot and all.
+@export var flee_loot: float = 0.0
+@export var flee_speed: float = 130.0
+@export var escape_distance: float = 900.0

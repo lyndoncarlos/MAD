@@ -24,6 +24,11 @@ func attract() -> void:
 	_attracted = true
 
 
+## True once it is flying to the hero.
+func is_attracted() -> bool:
+	return _attracted
+
+
 func _physics_process(delta: float) -> void:
 	if hero == null or not is_instance_valid(hero) or hero.is_dead():
 		return

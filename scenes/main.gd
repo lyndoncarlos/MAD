@@ -82,6 +82,7 @@ func _ready() -> void:
 	enemies.setup(hero)
 	enemies.recycle_picker = _recycle_position
 	enemies.enemy_died.connect(_on_enemy_died)
+	enemies.enemy_escaped.connect(_on_enemy_escaped)
 	hero.died.connect(_on_hero_died)
 	_grant_weapon(hero_data.starting_weapon_id, 1)
 	_baseline_dps = maxf(1.0, run_state.estimated_dps())
@@ -115,9 +116,12 @@ func _physics_process(delta: float) -> void:
 	_peak_alive = maxi(_peak_alive, total_alive)
 	pressure = SpawnPressure.compute(run_state.level, run_state.estimated_dps(), _baseline_dps, _spawn_curve)
 	pressure *= director.spawn_mult()
+	enemies.spawn_hp_mult = _spawn_curve.enemy_hp_mult(run_time / 60.0, run_state.evolution_count())
+	enemies.spawn_damage_mult = _spawn_curve.enemy_damage_mult(run_time / 60.0)
 	Enemy.burrow_speed_mult = director.burrow_speed_mult(run_time)
 	for order in _planner.plan(delta, run_time, alive, pressure):
 		_spawn_order(order)
+	_let_thieves_steal()
 	for i in director.take_due_elites(run_time):
 		_spawn_elite()
 	if _banner_left > 0.0:
@@ -164,6 +168,21 @@ func _recycle_position(enemy_data: EnemyData) -> Vector2:
 	return hero.global_position + SpawnPlanner.ring_offset(angle, distance)
 
 
+## Gatui snatches loose Sinag near it. Runs a few times a second; thieves are rare.
+func _let_thieves_steal() -> void:
+	if Engine.get_physics_frames() % 10 != 0:
+		return
+	var thieves: Array[Enemy] = enemies.thieves()
+	if thieves.is_empty():
+		return
+	var pickups: Array = get_tree().get_nodes_in_group(&"pickups")
+	for thief in thieves:
+		var was_fleeing: bool = thief.is_fleeing()
+		SinagThief.steal(thief, pickups)
+		if thief.is_fleeing() and not was_fleeing:
+			_show_banner("A %s is escaping with your Sinag! Catch it!" % thief.data.display_name, 4.0)
+
+
 func _spawn_elite() -> void:
 	var elite_data := DataRegistry.get_data(&"enemies", ELITE_ID) as EnemyData
 	if elite_data == null:
@@ -194,12 +213,16 @@ func _spawn_enemy(enemy_data: EnemyData, where: Vector2) -> void:
 	))
 
 
+func _on_enemy_escaped(enemy: Enemy) -> void:
+	_show_banner("The %s got away with %d Sinag" % [enemy.data.display_name, roundi(enemy.stolen_xp)], 3.0)
+
+
 func _on_enemy_died(enemy: Enemy) -> void:
 	run_state.kills += 1
 	if director.add_kills(1):
 		_show_banner("BLOOD MOON! Faster hordes, double Sinag", 3.0)
 	var pickup := SinagPickup.new()
-	pickup.value = enemy.data.xp_value * director.xp_mult()
+	pickup.value = enemy.data.xp_value * director.xp_mult() + enemy.stolen_xp
 	pickup.hero = hero
 	# Drop scatter uses the LOOT stream so it never disturbs the spawn sequence.
 	pickup.position = enemy.position + Vector2(

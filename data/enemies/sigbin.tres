@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1_enemy"]
+
+[resource]
+script = ExtResource("1_enemy")
+max_hp = 70.0
+move_speed = 80.0
+contact_damage = 7.0
+xp_value = 5.0
+radius = 13.0
+body_color = Color(0.45, 0.3, 0.2, 1)
+leap_windup_seconds = 0.5
+leap_seconds = 0.55
+leap_damage_taken_mult = 0.15
+fade_interval = 4.0
+fade_seconds = 1.8
+id = &"sigbin"
+display_name = "Sigbin"
+schema_version = 1
+source = "Visayan folklore (sigbin)"
+notes = "Fades from sight (untargetable and harmless) while closing in, then reappears and leaps. Placeholder stats."

@@ -3,6 +3,8 @@ extends RefCounted
 
 ## Worst case alive at max pressure. The benchmark holds 1200 enemies at 100+ FPS, so 500 is safe.
 const M1_MAX_ALIVE := 500
+const MAX_ARRIVAL_RATE := 0.1
+const MAX_ARRIVAL_CAP := 2
 
 
 func run() -> Array:
@@ -22,12 +24,21 @@ func _check_curve(curve: SpawnCurveData, path: String, failures: Array) -> void:
 			by_enemy[wave.enemy_id] = []
 		(by_enemy[wave.enemy_id] as Array).append(wave)
 
+	var final_total := 0
+	for wave in curve.waves:
+		if absf(wave.end_minute - curve.duration_minutes) < 0.001:
+			final_total += wave.cap_at(1.0)
+	if final_total * curve.max_pressure > M1_MAX_ALIVE:
+		failures.append("%s: all enemies together could exceed %d alive at max pressure (%d x %s)" % [path, M1_MAX_ALIVE, final_total, curve.max_pressure])
+
 	for enemy_id in by_enemy:
 		var waves: Array = by_enemy[enemy_id]
 		waves.sort_custom(func(a: SpawnWave, b: SpawnWave) -> bool: return a.start_minute < b.start_minute)
 
-		if not is_zero_approx(waves[0].start_minute):
-			failures.append("%s: '%s' waves should start at minute 0" % [path, enemy_id])
+		# An enemy may join later in the run, but only as a trickle, so nothing arrives in a lump.
+		var first: SpawnWave = waves[0]
+		if not is_zero_approx(first.start_minute) and (first.rate_at(0.0) > MAX_ARRIVAL_RATE or first.cap_at(0.0) > MAX_ARRIVAL_CAP):
+			failures.append("%s: '%s' joins at minute %s too strongly (rate %s, cap %d)" % [path, enemy_id, first.start_minute, first.rate_at(0.0), first.cap_at(0.0)])
 		if absf(waves[waves.size() - 1].end_minute - curve.duration_minutes) > 0.001:
 			failures.append("%s: '%s' waves should end at the curve duration (%s)" % [path, enemy_id, curve.duration_minutes])
 
