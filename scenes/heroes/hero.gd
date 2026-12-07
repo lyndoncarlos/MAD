@@ -112,6 +112,15 @@ func set_weapon(weapon_data: WeaponData, level: int, state: RunState) -> void:
 	_weapons[weapon_data.id] = weapon
 
 
+## Removes a weapon (used when it evolves into another).
+func remove_weapon(weapon_id: StringName) -> void:
+	if not _weapons.has(weapon_id):
+		return
+	var weapon: WeaponBase = _weapons[weapon_id]
+	_weapons.erase(weapon_id)
+	weapon.queue_free()
+
+
 func _physics_process(delta: float) -> void:
 	if _dead:
 		velocity = Vector2.ZERO

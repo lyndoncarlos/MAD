@@ -42,7 +42,8 @@ var _peak_alive: int = 0
 var _hud: Hud
 var _level_up_menu: LevelUpMenu
 var _game_over_screen: GameOverScreen
-var _weapon_pool: Array = []
+var _weapon_pool: Array = []  # weapons offered by level-ups (no evolutions)
+var _all_weapons: Array = []  # every weapon, evolutions included (for chest evolution offers)
 var _passive_pool: Array = []
 var _menu_open: bool = false
 var _game_over: bool = false
@@ -66,6 +67,7 @@ func _ready() -> void:
 	run_state = RunState.new(level_curve)
 	_planner = SpawnPlanner.new(spawn_curve)
 	_spawn_curve = spawn_curve
+	_all_weapons = _all_weapon_data()
 	_weapon_pool = _weapons_for_pool()
 	_passive_pool = _passives_for_pool()
 	RunLogger.start_run(hero_id, run_seed)
@@ -256,9 +258,13 @@ func _try_open_level_up() -> void:
 	else:
 		return
 	_menu_open = true
-	var options: Array[Dictionary] = LevelUpPool.build_options(
-		run_state, _weapon_pool, _passive_pool, RngService.rng(), 3
-	)
+	var options: Array[Dictionary]
+	if from_chest:
+		options = LevelUpPool.build_chest_options(
+			run_state, _all_weapons, _weapon_pool, _passive_pool, RngService.rng(), 3
+		)
+	else:
+		options = LevelUpPool.build_options(run_state, _weapon_pool, _passive_pool, RngService.rng(), 3)
 	get_tree().paused = true
 	if from_chest:
 		_level_up_menu.present(options, run_state.level, "Chest reward! Choose one")
@@ -273,6 +279,8 @@ func _on_option_chosen(option: Dictionary) -> void:
 	match kind:
 		"weapon":
 			_grant_weapon(id, new_level)
+		"evolution":
+			_evolve_weapon(StringName(option["replaces"]), id)
 		"passive":
 			var passive := DataRegistry.get_data(&"upgrades", id) as UpgradeData
 			if passive != null:
@@ -293,6 +301,18 @@ func _grant_weapon(weapon_id: StringName, level: int) -> void:
 	run_state.set_weapon(weapon_data, level)
 	hero.set_weapon(weapon_data, level, run_state)
 	RunLogger.record_build_choice(&"weapon", weapon_id, level)
+
+
+## Replaces an owned weapon with its evolution, in the same slot.
+func _evolve_weapon(old_id: StringName, new_id: StringName) -> void:
+	var evolved := DataRegistry.get_data(&"weapons", new_id) as WeaponData
+	if evolved == null:
+		return
+	run_state.replace_weapon(old_id, evolved, 1)
+	hero.remove_weapon(old_id)
+	hero.set_weapon(evolved, 1, run_state)
+	RunLogger.record_build_choice(&"evolution", new_id, 1)
+	_show_banner("%s awakens!" % evolved.display_name, 2.5)
 
 
 ## Pushes passive stats onto the hero. Weapons read damage and area from run_state themselves.
@@ -331,10 +351,19 @@ func _grant_test_passives(spec: String) -> void:
 	_apply_passive_stats()
 
 
-func _weapons_for_pool() -> Array:
+func _all_weapon_data() -> Array:
 	var result: Array = []
 	for id in _sorted_ids(&"weapons"):
 		result.append(DataRegistry.get_data(&"weapons", id))
+	return result
+
+
+## Weapons level-ups can offer: everything except evolutions (those come from chests).
+func _weapons_for_pool() -> Array:
+	var result: Array = []
+	for weapon in _all_weapon_data():
+		if not (weapon as WeaponData).is_evolution:
+			result.append(weapon)
 	return result
 
 

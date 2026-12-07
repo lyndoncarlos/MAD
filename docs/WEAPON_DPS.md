@@ -20,7 +20,9 @@ that make each weapon feel different:
   - ZONE_TRAIL counts an enemy as standing in fire half the time.
   - ZONE counts an enemy as inside a cloud 60% of the time.
 
-## Current numbers (2026-11-30, KAN-73)
+## Current numbers (2026-11-30, KAN-75)
+
+Evolutions have a single level, so their row only has L1.
 
 | Weapon | Pattern | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -29,9 +31,12 @@ that make each weapon feel different:
 | Bawang | AURA | 10.0 | 11.5 | 13.0 | 14.5 | 16.0 | 17.5 | 19.0 | 20.5 |
 | Insenso | ZONE | 3.6 | 4.1 | 4.7 | 5.2 | 5.8 | 6.3 | 6.8 | 7.4 |
 | Kampilan | ARC | 13.8 | 15.9 | 18.0 | 20.1 | 33.2 | 36.3 | 39.5 | 42.6 |
+| Kampilan ng Kidlat | ARC | 87.3 | | | | | | | |
 | Shadow Kris | PROJECTILE | 10.9 | 12.5 | 14.2 | 31.6 | 34.9 | 38.2 | 62.2 | 67.1 |
 | Spirit Staff | PROJECTILE | 11.1 | 12.8 | 14.4 | 32.2 | 35.6 | 38.9 | 63.3 | 68.3 |
 | Sulô | ZONE_TRAIL | 10.0 | 11.5 | 13.0 | 14.5 | 16.0 | 17.5 | 19.0 | 20.5 |
+| Tungkod ng Babaylan | PROJECTILE | 90.0 | | | | | | | |
+| Usok ng Ninuno | ZONE | 9.6 | | | | | | | |
 
 ## Batch 1 design intent (KAN-72)
 
@@ -49,3 +54,13 @@ that make each weapon feel different:
 | Bawang | Garlic ring that hurts and repels everything close, every 0.5 s; grows 8% per level | Short reach; never hunts, only guards |
 | Sulô | Burning trail while you move; patches last 2.5 s | Nothing while you stand still; rewards kiting |
 | Insenso | Smoke clouds on the nearest enemy: low damage, 40% slow, Calm tag (M6); a second cloud at level 5 | Lowest single-target DPS; its job is control and the Usok ng Ninuno evolution (KAN-75) |
+
+## Evolutions (KAN-75)
+
+A weapon at level 8 plus its paired passive (owned at any level) makes the next elite chest offer the evolution, which replaces the weapon in its slot. Evolved weapons never appear in normal level-ups.
+
+| Recipe | Evolution | Change from the level 8 weapon |
+|---|---|---|
+| Spirit Staff + Agimat | Tungkod ng Babaylan | 4 bolts instead of 3, pierce 2, faster and longer-ranged: 68 → 90 DPS (toned down from 110 after playtest) |
+| Kampilan + Salakot | Kampilan ng Kidlat | 40 damage, wider (160°) and longer (115 px) sweeps; each enemy hit chains lightning to 2 neighbours within 130 px for 60%: 43 → 87 DPS (chain counted at half value) |
+| Insenso + Sampaguita | Usok ng Ninuno | 3 big clouds (80 px, 6 s) every 2.5 s, 60% slow, Calm tag: 7.4 → 9.6 DPS. The gain is mostly area and control |

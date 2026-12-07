@@ -8,6 +8,9 @@ const ORBIT_SINGLE_ORB_UPTIME := 0.35
 ## ARC: the forward swing always counts; each extra swing (behind, to the sides) only finds
 ## a target some of the time, so it is worth this fraction of a full swing.
 const ARC_EXTRA_SWING_VALUE := 0.5
+## ARC chain lightning: each chained hit lands on a different enemy, so it counts at half value
+## toward "how strong is this build".
+const CHAIN_HIT_VALUE := 0.5
 ## ZONE_TRAIL: share of the time a chasing enemy spends standing in the trail.
 const TRAIL_UPTIME := 0.5
 ## ZONE: share of a cloud's life an enemy spends inside it, and how many clouds overlap at once
@@ -59,7 +62,9 @@ static func _single_target_dps(data: WeaponData, level: int, damage_mult: float)
 		WeaponData.Pattern.PROJECTILE, WeaponData.Pattern.THROWN:
 			return per_second * float(count)
 		WeaponData.Pattern.ARC:
-			return per_second * (1.0 + ARC_EXTRA_SWING_VALUE * float(count - 1))
+			var swings: float = 1.0 + ARC_EXTRA_SWING_VALUE * float(count - 1)
+			var chain: float = 1.0 + CHAIN_HIT_VALUE * float(data.chain_count) * data.chain_damage_mult
+			return per_second * swings * chain
 		WeaponData.Pattern.AURA:
 			return hit / maxf(data.tick_interval, 0.05)
 		WeaponData.Pattern.ZONE_TRAIL:

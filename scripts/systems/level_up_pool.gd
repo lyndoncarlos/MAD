@@ -27,8 +27,8 @@ static func build_options(
 
 	for item in weapons:
 		var weapon := item as WeaponData
-		if weapon == null:
-			continue
+		if weapon == null or weapon.is_evolution:
+			continue  # evolutions come only from chests (see build_chest_options)
 		var owned: int = run_state.weapon_level(weapon.id)
 		if owned > 0:
 			if owned < weapon.max_level:
@@ -52,6 +52,29 @@ static func build_options(
 		result.append(option)
 	if result.is_empty():
 		result.append(heal_option())
+	return result
+
+
+## Elite chest reward: every ready evolution first (see Evolutions), then normal options to
+## make up `count`. `all_weapons` includes evolved weapons; `weapons` is the normal pool.
+static func build_chest_options(
+	run_state: RunState,
+	all_weapons: Array,
+	weapons: Array,
+	passives: Array,
+	rng: RunRng,
+	count: int = 3,
+	stream_name: StringName = RunRng.LEVELUP
+) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for option in Evolutions.options(run_state, all_weapons):
+		if result.size() < count:
+			result.append(option)
+	if result.size() < count:
+		for option in build_options(run_state, weapons, passives, rng, count - result.size(), stream_name):
+			if option["kind"] == "heal" and not result.is_empty():
+				continue  # an evolution is already on offer; no need for the fallback heal
+			result.append(option)
 	return result
 
 

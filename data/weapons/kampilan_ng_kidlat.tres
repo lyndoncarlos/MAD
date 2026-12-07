@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 3
+base_damage = 40.0
+cooldown = 1.1
+area = 1.0
+projectile_count = 2
+extra_projectile_every_levels = 0
+hit_radius = 10.0
+reach = 115.0
+arc_degrees = 160.0
+knockback = 240.0
+chain_count = 2
+chain_range = 130.0
+chain_damage_mult = 0.6
+color = Color(0.6, 0.85, 1, 1)
+max_level = 1
+damage_per_level = 0.0
+status_effect = &""
+is_evolution = true
+id = &"kampilan_ng_kidlat"
+display_name = "Kampilan ng Kidlat"
+schema_version = 1
+source = "Moro and Visayan sword traditions; lightning for Datu Kidlat"
+notes = "Evolution of Kampilan + Salakot (KAN-75): wider front-and-back sweep; every enemy the blade hits chains lightning to 2 neighbours within 130 px for 60% damage. Name pending naming review (KAN-106)."

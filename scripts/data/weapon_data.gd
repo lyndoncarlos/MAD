@@ -55,6 +55,14 @@ enum Pattern { PROJECTILE, ORBIT, AURA, ARC, ZONE_TRAIL, THROWN, ZONE }
 ## Optional status tag applied on hit, e.g. &"calm" for Insenso. Carried in the data now;
 ## the Balance system that reads it arrives in M6.
 @export var status_effect: StringName = &""
-## Evolution recipe: this weapon at max level + this passive = evolved weapon.
+## ARC: after a swing, each enemy hit arcs lightning to up to `chain_count` other enemies
+## within `chain_range`, for `chain_damage_mult` of the hit's damage (Kampilan ng Kidlat).
+@export var chain_count: int = 0
+@export var chain_range: float = 120.0
+@export var chain_damage_mult: float = 0.5
+## Evolution recipe: this weapon at max level + this passive (owned, any level) = evolved weapon,
+## offered by an elite chest. See Evolutions.
 @export var evolves_with_passive_id: StringName = &""
 @export var evolved_weapon_id: StringName = &""
+## True for evolved weapons: they never appear in normal level-ups, only as a chest evolution.
+@export var is_evolution: bool = false

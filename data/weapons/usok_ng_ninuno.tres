@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 6
+base_damage = 8.0
+cooldown = 2.5
+area = 1.0
+projectile_count = 3
+extra_projectile_every_levels = 0
+duration = 6.0
+hit_radius = 10.0
+target_range = 360.0
+reach = 80.0
+tick_interval = 0.5
+slow_factor = 0.4
+slow_seconds = 1.0
+color = Color(0.72, 0.66, 0.9, 1)
+max_level = 1
+damage_per_level = 0.0
+status_effect = &"calm"
+is_evolution = true
+id = &"usok_ng_ninuno"
+display_name = "Usok ng Ninuno"
+schema_version = 1
+source = "Filipino ritual incense; smoke offered to the ancestors"
+notes = "Evolution of Insenso + Sampaguita (KAN-75): 3 large clouds every 2.5 s, lasting 6 s, 60% slow, Calm tag. Name and framing pending naming and sensitive-content review (KAN-106, KAN-107)."

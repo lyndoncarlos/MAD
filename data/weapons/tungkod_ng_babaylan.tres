@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+pattern = 0
+base_damage = 18.0
+cooldown = 0.8
+area = 1.0
+projectile_count = 4
+extra_projectile_every_levels = 0
+duration = 1.5
+projectile_speed = 520.0
+hit_radius = 11.0
+pierce = 2
+target_range = 620.0
+color = Color(1, 0.85, 0.4, 1)
+max_level = 1
+damage_per_level = 0.0
+status_effect = &""
+is_evolution = true
+id = &"tungkod_ng_babaylan"
+display_name = "Tungkod ng Babaylan"
+schema_version = 1
+source = "Visayan (babaylan)"
+notes = "Evolution of Spirit Staff + Agimat (KAN-75): 4 golden bolts that pierce 2, faster and longer-ranged. 'Babaylan' names a real spiritual role: needs naming and sensitive-content review (KAN-106, KAN-107)."

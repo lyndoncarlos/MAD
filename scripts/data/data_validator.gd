@@ -154,6 +154,12 @@ static func _check_weapon(weapon: WeaponData, path: String, ids: Dictionary, pro
 			problems.append("%s: orbit_radius must be > 0" % path)
 		if weapon.area <= 0.0:
 			problems.append("%s: area must be > 0" % path)
+	if weapon.chain_count < 0 or weapon.chain_range < 0.0 or weapon.chain_damage_mult < 0.0:
+		problems.append("%s: chain_count, chain_range and chain_damage_mult must be >= 0" % path)
+	if (weapon.evolved_weapon_id == &"") != (weapon.evolves_with_passive_id == &""):
+		problems.append("%s: an evolution recipe needs both evolves_with_passive_id and evolved_weapon_id" % path)
+	if weapon.is_evolution and weapon.evolved_weapon_id != &"":
+		problems.append("%s: an evolved weapon cannot evolve again" % path)
 	if weapon.evolves_with_passive_id != &"" and not _has_id(ids, &"upgrades", weapon.evolves_with_passive_id):
 		problems.append("%s: evolves_with_passive_id '%s' not found in upgrades" % [path, str(weapon.evolves_with_passive_id)])
 	if weapon.evolved_weapon_id != &"" and not _has_id(ids, &"weapons", weapon.evolved_weapon_id):

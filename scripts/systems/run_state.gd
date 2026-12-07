@@ -69,6 +69,26 @@ func estimated_dps() -> float:
 	return total
 
 
+## Swaps an owned weapon for another in the same slot (an evolution). Keeps the weapon order.
+func replace_weapon(old_id: StringName, data: WeaponData, new_level: int) -> void:
+	var rebuilt: Dictionary = {}
+	for id in _weapons:
+		if id == old_id:
+			rebuilt[data.id] = new_level
+		else:
+			rebuilt[id] = _weapons[id]
+	if not rebuilt.has(data.id):
+		rebuilt[data.id] = new_level
+	_weapons = rebuilt
+	_weapon_data.erase(old_id)
+	_weapon_data[data.id] = data
+
+
+## The data of an owned weapon (null if it was added without data or is not owned).
+func weapon_data(id: StringName) -> WeaponData:
+	return _weapon_data.get(id, null)
+
+
 func weapon_count() -> int:
 	return _weapons.size()
 
@@ -81,6 +101,11 @@ func passive_level(id: StringName) -> int:
 
 func set_passive(data: UpgradeData, new_level: int) -> void:
 	_passives[data.id] = {"data": data, "level": new_level}
+
+
+## The data of an owned passive (null if not owned).
+func passive_data(id: StringName) -> UpgradeData:
+	return _passives[id]["data"] if _passives.has(id) else null
 
 
 func passive_count() -> int:
