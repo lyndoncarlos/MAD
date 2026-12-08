@@ -51,6 +51,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_evolutions` | shipped recipes; offered only at max level with the passive; chest leads with the evolution; level-ups never offer evolved weapons; same-slot replacement; Kampilan ng Kidlat chain lightning on a fixed-seed crowd (once per enemy, range limit) |
 | `test_enemy_roster` | Duwende holds range and its pebbles can hit or be dodged; Sigbin fades, can't be hurt, reappears and leaps; Gatui blinks repeatably and steals loose Sinag; arrival minutes |
 | `test_heroes` | the three heroes' weapons and traits: Tala's spirit shot, Datu Kidlat's chain strike, Hassan's shadow step and cooldown |
+| `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
 | `test_mangkukulam_sisters` | sisters due at 14:00; each attack can hit or be dodged; at most two wind up; kneeling hastens the rest; banishing doubles remaining HP and damage |
 | `test_white_lady` | White Lady due once at 10:00; kneels instead of dying; wail gap, petals and vanish lunge can each hit or be dodged; recycling keeps her HP; banishing triples her stats; sparing clears nearby mobs |
@@ -104,6 +105,7 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | White Lady of Balete (KAN-78): mini-boss and secret ally | **done**: arrives at 10:00 with a health bar; wail, vanish and petal attacks; at 15% HP she kneels. Banishing makes her rise with x3 remaining HP, damage and speed (chest when defeated); sparing gives a Seal Fragment, a full heal and clears nearby enemies |
 | Mangkukulam Sisters (KAN-79): mini-boss trio | **done**: arrive at 14:00, 2000 HP each with a three-part bar; fire patches, shadow line and poison cloud; when all kneel, hear them (Seal Fragment, full heal, clear) or banish them (they rise x2 stronger, two chests). Needs cultural review before release |
 | Mother Manananggal (KAN-80): chapter boss | **done**: arrives at 18:00 with 12000 HP; claw and call, then flies off to split (find the hidden lower half and salt it), then triple swoops and tongue. The clock holds at 20:00 and the chapter is won by beating her. With two Seal Fragments she can be restored. Needs cultural review before release |
+| Boss arena and intro (KAN-81) | **done**: skippable name card with a camera pan, nearby mobs cleared, and a ring the hero cannot leave until the fight ends (Mother Manananggal's breaks when she splits) |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -115,7 +117,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 29 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 30 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

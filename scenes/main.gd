@@ -27,6 +27,13 @@ const SISTER_IDS: Array[StringName] = [&"mangkukulam_fire", &"mangkukulam_shadow
 ## Seconds to read the last sister's words before the choice opens.
 const SISTERS_CHOICE_DELAY := 2.5
 const CHAPTER_BOSS_ID := &"manananggal"
+## Regular enemies this close vanish when a boss arrives.
+const ARRIVAL_CLEAR_RADIUS := 450.0
+const BOSS_LINES: Dictionary = {
+	&"white_lady": "She still waits on Balete Drive.",
+	&"mangkukulam_sisters": "Three healers, one accusation.",
+	&"manananggal": "She once stood guard over this town.",
+}
 ## Seal Fragments needed before the chapter boss can be restored.
 const FRAGMENTS_TO_RESTORE := 2
 const BOSS_SPAWN_DISTANCE := 300.0
@@ -50,6 +57,8 @@ var director: RunDirector = RunDirector.new()
 var chests_opened: int = 0
 ## The mini-boss fight in progress, else null.
 var encounter: BossEncounter
+## The ring holding the current fight, else null.
+var arena: BossArena
 var seal_fragments: int = 0
 
 var _planner: SpawnPlanner
@@ -134,6 +143,7 @@ func _physics_process(delta: float) -> void:
 	hero.position = hero.position.clamp(
 		Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
 	)
+	_hold_arena()
 	var alive: Dictionary = _alive_counts()
 	var total_alive := 0
 	for count in alive.values():
@@ -262,7 +272,54 @@ func _spawn_boss(encounter_id: StringName) -> void:
 	encounter.one_knelt.connect(_on_boss_knelt)
 	encounter.all_knelt.connect(_on_all_knelt)
 	encounter.defeated.connect(_on_boss_slain)
-	_show_banner("%s %s" % [encounter.title, "appear" if sisters else "appears"], 3.0)
+	_open_arena()
+	_play_intro()
+
+
+## Clears the nearby crowd and raises the ring around where the hero stands.
+func _open_arena() -> void:
+	enemies.clear_around(hero.global_position, ARRIVAL_CLEAR_RADIUS)
+	_close_arena()
+	arena = BossArena.new()
+	arena.position = hero.position
+	add_child(arena)
+	move_child(arena, 0)  # drawn under everything in play
+
+
+func _close_arena() -> void:
+	if arena != null:
+		arena.queue_free()
+		arena = null
+
+
+func _hold_arena() -> void:
+	if arena == null:
+		return
+	if encounter == null:
+		_close_arena()
+		return
+	hero.position = arena.keep_inside(hero.position, Hero.DRAW_RADIUS)
+	for member in encounter.living():
+		member.position = arena.keep_inside(member.position, member.data.radius)
+
+
+func _play_intro() -> void:
+	var members: Array[BossEnemy] = encounter.living()
+	var middle := Vector2.ZERO
+	for member in members:
+		middle += member.position / members.size()
+	var intro := BossIntro.new()
+	add_child(intro)
+	# Three sisters stand around the hero, so there is nowhere in particular to pan to.
+	var pan: Vector2 = middle - hero.position if members.size() == 1 else Vector2.ZERO
+	intro.setup(encounter.title, BOSS_LINES[encounter.id], hero.get_node_or_null(^"Camera2D") as Camera2D, pan)
+	intro.finished.connect(func() -> void:
+		_menu_open = false
+		get_tree().paused = false
+		_try_open_level_up.call_deferred()
+	)
+	_menu_open = true  # holds back level-up menus until the intro ends
+	get_tree().paused = true
 
 
 func _prepare_chapter_boss(boss: Manananggal) -> void:
@@ -274,6 +331,7 @@ func _prepare_chapter_boss(boss: Manananggal) -> void:
 			_spawn_enemy.call_deferred(tiyanak, point)
 	)
 	boss.phase_changed.connect(func(stage: int) -> void:
+		_close_arena()  # the hunt for her lower half needs the whole map
 		_show_banner("She flies off to split! Find her lower half and salt it" if stage == 2 else "She grows desperate", 4.0)
 	)
 	boss.salted.connect(func() -> void: _show_banner("Salted! She falls", 3.0))
