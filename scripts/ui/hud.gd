@@ -158,8 +158,19 @@ func _process(_delta: float) -> void:
 	_moon_bar.modulate = Color(1.0, 0.2, 0.2) if director.is_blood_moon() else Color(0.7, 0.3, 0.4)
 	_banner_label.text = _world.banner()
 	_build_label.text = state.build_summary()
-	_markers.show_for(_world.enemies.thieves())
+	_markers.show_for(_world.enemies.thieves(), _lower_half_spot())
 	_show_boss(_world.encounter)
+
+
+## The hidden lower half, once the chapter boss has split and come back.
+func _lower_half_spot() -> Array:
+	if _world.encounter == null:
+		return []
+	for boss in _world.encounter.living():
+		var split := boss as Manananggal
+		if split != null and split.stage >= 2 and not split.is_away() and not split.is_kneeling():
+			return [[_world.get_global_transform_with_canvas() * split.lower_half, "Half", ThiefMarkers.LOWER_HALF_COLOR]]
+	return []
 
 
 func _show_boss(encounter: BossEncounter) -> void:
@@ -175,7 +186,7 @@ func _show_boss(encounter: BossEncounter) -> void:
 		var member: Variant = encounter.members[i]
 		var alive: bool = is_instance_valid(member) and not member.is_dying
 		_boss_bars[i].value = member.hp_share() if alive else 0.0
-		(_boss_bars[i].get_child(0) as ColorRect).visible = alive and not member.is_enraged()
+		(_boss_bars[i].get_child(0) as ColorRect).visible = alive and member.can_kneel and not member.is_enraged()
 		if alive:
 			hp += member.hp
 			max_hp = member.data.max_hp

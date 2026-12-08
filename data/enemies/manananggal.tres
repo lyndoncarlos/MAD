@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ManananggalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/manananggal_data.gd" id="1_manananggal"]
+
+[resource]
+script = ExtResource("1_manananggal")
+max_hp = 12000.0
+move_speed = 55.0
+contact_damage = 10.0
+xp_value = 0.0
+is_elite = true
+radius = 28.0
+body_color = Color(0.75, 0.25, 0.45, 1)
+kneel_hp_share = 0.15
+enrage_mult = 2.0
+rest_seconds = 1.8
+id = &"manananggal"
+display_name = "Mother Manananggal"
+schema_version = 1
+source = "Filipino folklore (manananggal); Maria Lakambini is this game's own character"
+notes = "Chapter boss at 18:00 (KAN-80). Her story is invented for this game. No pregnancy or gore imagery. Check the name 'Lakambini' in cultural review. Placeholder stats."

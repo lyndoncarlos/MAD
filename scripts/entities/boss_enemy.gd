@@ -10,6 +10,8 @@ signal knelt(boss: BossEnemy)
 
 ## Attacks come this much more often (set by the encounter).
 var haste: float = 1.0
+## False: no kneeling, the boss simply fights down to 0.
+var can_kneel: bool = true
 ## Optional Callable() -> bool: lets the encounter hold an attack back.
 var may_attack: Callable = Callable()
 
@@ -26,6 +28,7 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	_kneeling = false
 	_enraged = false
 	haste = 1.0
+	can_kneel = true
 
 
 ## Override: true while an attack is being telegraphed.
@@ -73,7 +76,7 @@ func is_targetable() -> bool:
 func take_damage(amount: float) -> void:
 	if _kneeling:
 		return
-	if _enraged:
+	if _enraged or not can_kneel:
 		super(amount)
 		return
 	var floor_hp: float = data.max_hp * boss_data().kneel_hp_share

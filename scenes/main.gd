@@ -26,6 +26,9 @@ const SISTERS_ID := &"mangkukulam_sisters"
 const SISTER_IDS: Array[StringName] = [&"mangkukulam_fire", &"mangkukulam_shadow", &"mangkukulam_poison"]
 ## Seconds to read the last sister's words before the choice opens.
 const SISTERS_CHOICE_DELAY := 2.5
+const CHAPTER_BOSS_ID := &"manananggal"
+## Seal Fragments needed before the chapter boss can be restored.
+const FRAGMENTS_TO_RESTORE := 2
 const BOSS_SPAWN_DISTANCE := 300.0
 ## Big Sinag jackpot: this fraction of the current level's XP requirement (at least the minimum).
 const BIG_XP_FRACTION := 0.5
@@ -65,6 +68,7 @@ var _chests_pending: int = 0
 var _boss_choice_pending: bool = false
 var _boss_outcomes: Dictionary = {}  # encounter id -> "enraged", "banished" or "spared"
 var _choice_delay: float = 0.0
+var _victory_title: String = "You survived the night"
 var _banner_text: String = ""
 var _banner_left: float = 0.0
 
@@ -123,12 +127,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if hero == null or _game_over:
 		return
-	run_time += delta
+	# The clock holds at 20:00: the chapter ends with the chapter boss, not the timer.
+	run_time = minf(run_time + delta, RunDirector.DURATION_SECONDS)
 	if director.tick(delta):
 		_show_banner("The Blood Moon sets", 2.0)
-	if director.is_complete(run_time):
-		_on_run_won()
-		return
 	hero.position = hero.position.clamp(
 		Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
 	)
@@ -234,19 +236,47 @@ func _spawn_boss(encounter_id: StringName) -> void:
 	var ids: Array[StringName] = [BOSS_ID]
 	if sisters:
 		ids = SISTER_IDS
+	var title: String = "White Lady of Balete"
+	if sisters:
+		title = "Mangkukulam Sisters"
+	elif encounter_id == CHAPTER_BOSS_ID:
+		ids = [CHAPTER_BOSS_ID]
+		title = "Mother Manananggal"
 	var angle: float = RngService.float_range(0.0, TAU, RunRng.SPAWN)
-	encounter = BossEncounter.new(encounter_id, "Mangkukulam Sisters" if sisters else "White Lady of Balete")
+	encounter = BossEncounter.new(encounter_id, title)
 	for i in ids.size():
 		var data := DataRegistry.get_data(&"enemies", ids[i]) as BossData
 		var where: Vector2 = (hero.global_position + SpawnPlanner.ring_offset(angle + TAU * i / ids.size(), BOSS_SPAWN_DISTANCE)).clamp(
 			Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
 		)
-		var member: BossEnemy = Sister.new() if sisters else WhiteLady.new()
+		var member: BossEnemy
+		if sisters:
+			member = Sister.new()
+		elif encounter_id == CHAPTER_BOSS_ID:
+			member = Manananggal.new()
+		else:
+			member = WhiteLady.new()
 		encounter.add(enemies.add_boss(member, data, where))
+		if member is Manananggal:
+			_prepare_chapter_boss(member)
 	encounter.one_knelt.connect(_on_boss_knelt)
 	encounter.all_knelt.connect(_on_all_knelt)
 	encounter.defeated.connect(_on_boss_slain)
 	_show_banner("%s %s" % [encounter.title, "appear" if sisters else "appears"], 3.0)
+
+
+func _prepare_chapter_boss(boss: Manananggal) -> void:
+	boss.can_kneel = seal_fragments >= FRAGMENTS_TO_RESTORE
+	boss.map_half = MAP_HALF_SIZE
+	boss.called.connect(func(points: PackedVector2Array) -> void:
+		var tiyanak := DataRegistry.get_data(&"enemies", &"tiyanak") as EnemyData
+		for point in points:
+			_spawn_enemy.call_deferred(tiyanak, point)
+	)
+	boss.phase_changed.connect(func(stage: int) -> void:
+		_show_banner("She flies off to split! Find her lower half and salt it" if stage == 2 else "She grows desperate", 4.0)
+	)
+	boss.salted.connect(func() -> void: _show_banner("Salted! She falls", 3.0))
 
 
 func _on_boss_knelt(boss: BossEnemy) -> void:
@@ -274,6 +304,12 @@ func _present_boss_choice() -> void:
 			"subtitle": "They were wrongly accused" if sisters else "Hear her out",
 			"description": "Seal Fragment, full heal, nearby enemies vanish. No chest"},
 	]
+	if encounter.id == CHAPTER_BOSS_ID:
+		options[0]["title"] = "End her"
+		options[0]["description"] = "She rises x2 stronger and fights to the death"
+		options[1]["title"] = "Restore her"
+		options[1]["subtitle"] = "Use the two Seal Fragments"
+		options[1]["description"] = "Maria is freed. The chapter is won"
 	_menu_open = true
 	get_tree().paused = true
 	_level_up_menu.present(options, 0, "%s %s" % [encounter.title, "kneel" if sisters else "kneels"])
@@ -288,6 +324,13 @@ func _resolve_boss(spare: bool) -> void:
 		encounter.enrage()
 		_show_banner("%s %s enraged!" % [encounter.title, "are" if encounter.id == SISTERS_ID else "is"], 3.0)
 		return
+	if encounter.id == CHAPTER_BOSS_ID:
+		_victory_title = "Maria is free"
+		for member in encounter.living():
+			enemies.remove(member)
+		encounter = null
+		_on_run_won.call_deferred()  # after the menu has closed
+		return
 	seal_fragments += 1
 	hero.heal(hero.data.max_hp)
 	var members: Array[BossEnemy] = encounter.living()
@@ -299,6 +342,11 @@ func _resolve_boss(spare: bool) -> void:
 
 
 func _on_boss_slain() -> void:
+	if encounter.id == CHAPTER_BOSS_ID:
+		_boss_outcomes[encounter.id] = "defeated"
+		encounter = null
+		_on_run_won.call_deferred()
+		return
 	var chests: int = 2 if encounter.id == SISTERS_ID else 1
 	_boss_outcomes[encounter.id] = "banished"
 	chests_opened += chests
@@ -545,6 +593,7 @@ func _on_hero_died() -> void:
 		"chests_opened": chests_opened,
 		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
 		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
+		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
@@ -570,13 +619,14 @@ func _on_run_won() -> void:
 		"chests_opened": chests_opened,
 		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
 		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
+		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
 	get_tree().paused = true
 	_game_over_screen.present({
-		"title": "You survived the night",
+		"title": _victory_title,
 		"cause": "",
 		"won": true,
 		"time": run_time,

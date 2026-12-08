@@ -1,6 +1,6 @@
 class_name RunDirector
 extends RefCounted
-## Rules for the shape of a 20-minute run: named phases, the win at 20:00, scheduled elites,
+## Rules for the shape of a 20-minute run: named phases, the 20:00 end of the night, scheduled elites,
 ## the Blood Moon meter and pickup drop rolls. No nodes and no randomness of its own
 ## (callers pass in rolls from RngService), so it is easy to unit test.
 
@@ -17,8 +17,8 @@ const PHASES: Array = [
 ## Elites arrive at these minutes (one each).
 const ELITE_MINUTES: Array = [4.0, 8.0, 12.0, 16.0]
 
-## Mini-bosses as [minute, encounter id]; regular spawns thin out while one is there.
-const BOSS_SCHEDULE: Array = [[10.0, &"white_lady"], [14.0, &"mangkukulam_sisters"]]
+## Bosses as [minute, encounter id]; regular spawns thin out while one is there.
+const BOSS_SCHEDULE: Array = [[10.0, &"white_lady"], [14.0, &"mangkukulam_sisters"], [18.0, &"manananggal"]]
 const BOSS_SPAWN_MULT := 0.5
 
 ## Blood Moon: kills fill the meter; when full the moon rises for a while, then the meter restarts.
