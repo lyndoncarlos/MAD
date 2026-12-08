@@ -38,6 +38,8 @@ var _dead: bool = false
 var _weapons: Dictionary = {}  # weapon id -> WeaponBase
 var _regen_unshown: float = 0.0
 var _regen_popup_left: float = 0.0
+var _step_left: float = 0.0  # shadow step in progress
+var _step_cooldown: float = 0.0
 
 
 ## Call before adding the hero to the tree.
@@ -73,6 +75,10 @@ func take_damage(amount: float, source_id: StringName = &"") -> void:
 	if current_hp <= 0.0:
 		_dead = true
 		died.emit()
+	elif data != null and data.hero_trait == HeroData.Trait.SHADOW_STEP and _step_cooldown <= 0.0:
+		_step_left = data.trait_duration
+		_step_cooldown = data.trait_cooldown
+		_invulnerable_left = maxf(_invulnerable_left, data.trait_duration)
 
 
 ## Regenerates `hp_regen * delta` HP (never above max, never while dead) and shows it as a
@@ -112,6 +118,31 @@ func set_weapon(weapon_data: WeaponData, level: int, state: RunState) -> void:
 	_weapons[weapon_data.id] = weapon
 
 
+## Adds the node behind this hero's trait, if it needs one. SHADOW_STEP lives in take_damage.
+func start_trait(state: RunState) -> void:
+	if data == null:
+		return
+	match data.hero_trait:
+		HeroData.Trait.SPIRIT_SUMMON:
+			var wisp := SpiritWisp.new()
+			wisp.setup(self, state)
+			add_child(wisp)
+		HeroData.Trait.LIGHTNING:
+			var kidlat := KidlatStrike.new()
+			kidlat.setup(self, state)
+			add_child(kidlat)
+
+
+func is_shadow_stepping() -> bool:
+	return _step_left > 0.0
+
+
+## Counts down the shadow step and its cooldown. Public so tests can drive it.
+func tick_trait(delta: float) -> void:
+	_step_left = maxf(0.0, _step_left - delta)
+	_step_cooldown = maxf(0.0, _step_cooldown - delta)
+
+
 ## Removes a weapon (used when it evolves into another).
 func remove_weapon(weapon_id: StringName) -> void:
 	if not _weapons.has(weapon_id):
@@ -127,16 +158,20 @@ func _physics_process(delta: float) -> void:
 		return
 	var input_dir: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	var speed: float = (data.move_speed if data != null else 180.0) * speed_mult
+	if is_shadow_stepping():
+		speed *= data.trait_speed_mult
 	velocity = input_dir * speed
 	if input_dir != Vector2.ZERO:
 		_facing = input_dir.normalized()
 		queue_redraw()
 	move_and_slide()
 	tick_regen(delta)
+	tick_trait(delta)
 
 	if _invulnerable_left > 0.0:
 		_invulnerable_left -= delta
 	modulate.a = 0.45 if _invulnerable_left > 0.0 else 1.0
+	self_modulate = Color(0.35, 0.3, 0.6) if is_shadow_stepping() else Color.WHITE
 
 
 func _draw() -> void:

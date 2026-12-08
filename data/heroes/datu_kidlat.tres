@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+lineage = 0
+regional_title = "Datu"
+max_hp = 135.0
+move_speed = 170.0
+pickup_radius = 55.0
+starting_weapon_id = &"kampilan"
+body_color = Color(0.95, 0.55, 0.15, 1)
+hero_trait = 2
+trait_description = "Lightning strikes nearby foes and jumps between them"
+trait_damage = 14.0
+trait_cooldown = 3.5
+trait_range = 260.0
+trait_chain = 3
+id = &"datu_kidlat"
+display_name = "Datu Kidlat"
+schema_version = 1
+source = "Pre-colonial Philippine datu (community leader)"
+notes = "Tough melee hero (KAN-70). Cultural review skipped for now by the project owner (2026-12-08); revisit before public release."

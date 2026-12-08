@@ -10,10 +10,11 @@ core loop: **kill → Sinag drops → pick up → level up → choose an upgrade
 ## Quick start
 1. Open `project.godot` in Godot and let the first import finish.
 2. Press **F5**. Output should show `[DataRegistry] loaded 9 data files, 0 problems`.
-3. Move with **WASD / arrows / gamepad stick**. Tala (yellow) fires the Spirit Staff automatically.
+3. Pick a hero (**1 / 2 / 3**, click, or gamepad), then move with **WASD / arrows / gamepad stick**.
+   Weapons fire automatically.
 4. Kill red Tiyanak, walk over the teal Sinag shards, and pick upgrades on level-up
    (**1 / 2 / 3**, click, or gamepad). Try taking **Asin** (orbiting salt) as a second weapon.
-5. When you die: **R** retries the same seed, **N** starts a new run.
+5. When you die: **R** retries the same seed and hero, **N** starts a new run.
 
 **Fixed seed:** `godot --path . -- --seed=12345` (in the editor: Project Settings → Run → Main Run Args → `-- --seed=12345`).
 Run logs go to `user://run_logs/` (Editor: **Project → Open User Data Folder**).
@@ -49,6 +50,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_passives` | all six passives ship with the right stat; Salakot armour and its cap, Banig regen (stops at max HP and when dead), Habing Inabel area on a fixed-seed crowd, spawn pressure counts area only, level-up text |
 | `test_evolutions` | shipped recipes; offered only at max level with the passive; chest leads with the evolution; level-ups never offer evolved weapons; same-slot replacement; Kampilan ng Kidlat chain lightning on a fixed-seed crowd (once per enemy, range limit) |
 | `test_enemy_roster` | Duwende holds range and its pebbles can hit or be dodged; Sigbin fades, can't be hurt, reappears and leaps; Gatui blinks repeatably and steals loose Sinag; arrival minutes |
+| `test_heroes` | the three heroes' weapons and traits: Tala's spirit shot, Datu Kidlat's chain strike, Hassan's shadow step and cooldown |
 | `test_weapon_insenso` | clouds on the nearest enemy in range, extra cloud at level 5, slow on a fixed-seed crowd (half for elites), slow wears off, Calm tag |
 
 ## M1 Jira stories mapped to files
@@ -95,7 +97,9 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Six passives (KAN-74): Agimat, Bakya, Sampaguita, Salakot, Banig, Habing Inabel | **done**: new stats for armour (Salakot, capped at 60% less damage), HP regen (Banig) and weapon area (Habing Inabel, counted in spawn pressure); regen shows as a green "+N" above the hero and "+X HP/s" by the HP bar. Playtested and accepted |
 | Three evolutions (KAN-75): Tungkod ng Babaylan, Kampilan ng Kidlat, Usok ng Ninuno | **done**: a level 8 weapon plus its paired passive makes the next elite chest offer the evolution, which replaces it in the same slot; chain lightning for Kampilan ng Kidlat. Recipes in `docs/WEAPON_DPS.md`. Playtested and accepted |
 | Enemy roster (KAN-76): Tiyanak, Aswang Scout, Red Duwende, Sigbin, Gatui | **done**: sprinting Scout (min 2), pebble-throwing Duwende (min 4), fading and leaping Sigbin (min 8), blinking Sinag-stealing Gatui (min 12). After the first playtest: a Gatui holding 300 Sinag flees (banner plus an off-screen arrow) and can escape with it; a Sigbin has 70 HP (was 30), drops 5 Sinag and takes only 15% damage mid-leap; from minute 8 regular enemies ramp to 3x HP and 1.5x damage at 20:00, plus 15% HP per evolution (`data/spawn_curves/chapter_01.tres`). They share the Tiyanak's numbers (229 alive cap at 20:00, was 230). Gatui ships without cultural review (owner's call): revisit before release. Playtested and accepted |
+| Heroes (KAN-69, 70, 71): Tala Amani, Datu Kidlat, Hassan Al-Rashid | **built**: hero select screen (R retries the same hero, N asks again); spirit summon, chain lightning and shadow step traits. Hassan and Datu ship without cultural review (owner's call): revisit before release. Needs a playtest |
 
+Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
 Try passives the same way: `godot --path . -- --passives=passive_salakot:5,passive_banig:3`.
 Regenerate the DPS table after changing weapon numbers: `godot --headless --script res://scripts/tools/weapon_dps_table.gd`.
@@ -105,7 +109,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 25 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 26 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

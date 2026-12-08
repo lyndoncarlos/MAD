@@ -85,6 +85,12 @@ static func _has_id(ids: Dictionary, category: StringName, id: StringName) -> bo
 
 
 static func _check_hero(hero: HeroData, path: String, ids: Dictionary, problems: Array[String]) -> void:
+	if hero.hero_trait != HeroData.Trait.NONE and hero.trait_cooldown <= 0.0:
+		problems.append("%s: trait_cooldown must be > 0" % path)
+	if hero.hero_trait in [HeroData.Trait.SPIRIT_SUMMON, HeroData.Trait.LIGHTNING] and (hero.trait_damage <= 0.0 or hero.trait_range <= 0.0):
+		problems.append("%s: this trait needs trait_damage and trait_range > 0" % path)
+	if hero.hero_trait == HeroData.Trait.SHADOW_STEP and (hero.trait_duration <= 0.0 or hero.trait_speed_mult < 1.0):
+		problems.append("%s: shadow step needs trait_duration > 0 and trait_speed_mult >= 1" % path)
 	if hero.max_hp <= 0.0:
 		problems.append("%s: max_hp must be > 0" % path)
 	if hero.move_speed <= 0.0:

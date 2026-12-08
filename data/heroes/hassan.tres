@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+lineage = 2
+regional_title = "Hunter"
+max_hp = 85.0
+move_speed = 200.0
+pickup_radius = 70.0
+starting_weapon_id = &"shadow_kris"
+body_color = Color(0.4, 0.5, 0.95, 1)
+hero_trait = 3
+trait_description = "When hurt, steps into shadow: untouchable and faster"
+trait_cooldown = 8.0
+trait_duration = 1.5
+trait_speed_mult = 1.5
+id = &"hassan"
+display_name = "Hassan Al-Rashid"
+schema_version = 1
+source = "Mindanao and Sulu"
+notes = "Fast, fragile ranged hero (KAN-71). Cultural review ('Moro' terminology, Aswang Queen plot) skipped for now by the project owner (2026-12-08); no plot or 'Moro' wording is shown in game. Revisit before public release."

@@ -6,6 +6,7 @@ extends Node2D
 ## Fixed seed:  godot --path . -- --seed=12345
 ## Jump ahead (testing): godot --path . -- --start-minute=19.9
 ## Try weapons (testing):  godot --path . -- --weapons=kampilan:8,bamboo_spear:4  (id or id:level)
+## Pick a hero (skips the select screen): godot --path . -- --hero=datu_kidlat
 ## Try passives (testing): godot --path . -- --passives=passive_salakot:5,passive_banig
 ## The world root must stay at the origin (projectiles use world coordinates).
 
@@ -25,6 +26,10 @@ const BIG_XP_FRACTION := 0.5
 const BIG_XP_MINIMUM := 10.0
 
 @export var hero_id: StringName = &"tala"
+
+## The hero picked on the select screen; kept for "retry", cleared for "new run".
+static var chosen_hero: StringName = &""
+const HERO_ORDER: Array[StringName] = [&"tala", &"datu_kidlat", &"hassan"]
 
 var run_time: float = 0.0
 ## Current spawn pressure multiplier (1.0 = as authored). Shown on the HUD for tuning.
@@ -54,6 +59,11 @@ var _banner_left: float = 0.0
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
+	var picked: StringName = _resolve_hero()
+	if picked == &"":
+		_show_hero_select()
+		return  # the scene reloads once a hero is picked
+	hero_id = picked
 
 	var run_seed: int = RngService.start_run(_resolve_seed())
 	Enemy.combat_rng = RngService.rng()
@@ -84,6 +94,7 @@ func _ready() -> void:
 	enemies.enemy_died.connect(_on_enemy_died)
 	enemies.enemy_escaped.connect(_on_enemy_escaped)
 	hero.died.connect(_on_hero_died)
+	hero.start_trait(run_state)
 	_grant_weapon(hero_data.starting_weapon_id, 1)
 	_baseline_dps = maxf(1.0, run_state.estimated_dps())
 
@@ -458,6 +469,8 @@ func _on_run_won() -> void:
 
 func _on_restart_requested(same_seed: bool) -> void:
 	RngService.queued_seed = RngService.current_seed if same_seed else RngService.FORCE_RANDOM
+	if not same_seed:
+		chosen_hero = &""  # a new run goes back to the select screen
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -476,6 +489,39 @@ func _build_ui() -> void:
 	_game_over_screen = GameOverScreen.new()
 	add_child(_game_over_screen)
 	_game_over_screen.restart_requested.connect(_on_restart_requested)
+
+
+## "--hero=id" first, then the last pick. Empty means "ask". Headless runs never ask.
+func _resolve_hero() -> StringName:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hero="):
+			var wanted := StringName(arg.trim_prefix("--hero="))
+			if DataRegistry.get_data(&"heroes", wanted) != null:
+				return wanted
+			push_warning("[RunWorld] unknown hero '%s'" % wanted)
+	if chosen_hero != &"":
+		return chosen_hero
+	return hero_id if DisplayServer.get_name() == "headless" else &""
+
+
+func _show_hero_select() -> void:
+	var options: Array[Dictionary] = []
+	for id in HERO_ORDER:
+		var data := DataRegistry.get_data(&"heroes", id) as HeroData
+		var weapon := DataRegistry.get_data(&"weapons", data.starting_weapon_id) as WeaponData
+		options.append({
+			"id": str(id),
+			"title": data.display_name,
+			"subtitle": "%s - %s" % [data.regional_title, weapon.display_name],
+			"description": "%s\nHP %d  Speed %d" % [data.trait_description, data.max_hp, data.move_speed],
+		})
+	var menu := LevelUpMenu.new()
+	add_child(menu)
+	menu.option_chosen.connect(func(option: Dictionary) -> void:
+		chosen_hero = StringName(option["id"])
+		get_tree().reload_current_scene.call_deferred()
+	)
+	menu.present(options, 0, "Choose your hero")
 
 
 ## Seed priority: a queued restart request, then "--seed=N" on the command line, else random.
