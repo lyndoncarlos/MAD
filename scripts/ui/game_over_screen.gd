@@ -60,6 +60,8 @@ func present(summary: Dictionary) -> void:
 		summary["cause"], floori(total_seconds / 60.0), total_seconds % 60,
 		summary["level"], summary["kills"], summary["seed"],
 	]
+	if summary.get("seal_fragments", 0) > 0:
+		_summary.text += "\nSeal Fragments %d" % summary["seal_fragments"]
 	visible = true
 
 

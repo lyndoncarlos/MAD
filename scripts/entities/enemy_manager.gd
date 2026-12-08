@@ -97,6 +97,43 @@ func spawn(enemy_data: EnemyData, where: Vector2) -> Enemy:
 	return enemy
 
 
+## Puts a boss in play. It is its own node (never pooled), and keeps its authored stats.
+func add_boss(boss: BossEnemy, boss_data: BossData, where: Vector2) -> BossEnemy:
+	add_child(boss)
+	boss.died.connect(_on_enemy_died)
+	boss.reset(boss_data, hero)
+	boss.serial = _next_serial
+	_next_serial += 1
+	boss.position = where
+	_active.append(boss)
+	_alive += 1
+	_alive_by_id[boss_data.id] = _alive_by_id.get(boss_data.id, 0) + 1
+	total_created += 1
+	return boss
+
+
+## Takes an enemy out of play without a kill: no signal, XP or drops.
+func remove(enemy: Enemy) -> void:
+	if enemy.is_dying:
+		return
+	enemy.is_dying = true
+	enemy.visible = false
+	_remove_from_counts(enemy)
+
+
+## Removes every non-elite enemy within `radius` of `center` (no kills or drops). A thief
+## carrying loot is left alone so the Sinag is not lost. Returns how many were removed.
+func clear_around(center: Vector2, radius: float) -> int:
+	var removed: int = 0
+	for enemy in _active:
+		if enemy.is_dying or enemy.data.is_elite or enemy.stolen_xp > 0.0:
+			continue
+		if enemy.position.distance_to(center) <= radius:
+			remove(enemy)
+			removed += 1
+	return removed
+
+
 ## Enemies currently in play (not dying).
 func alive_count() -> int:
 	return _alive
@@ -178,6 +215,9 @@ func _recycle_far() -> void:
 		if enemy.position.distance_squared_to(hero_position) <= limit_sq:
 			continue
 		var where: Vector2 = recycle_picker.call(enemy.data)
+		if enemy is BossEnemy:
+			enemy.position = where  # moved closer, never reset: it keeps its HP
+			continue
 		var loot: float = enemy.stolen_xp
 		enemy.reset(enemy.data, hero)
 		_apply_scaling(enemy)
@@ -216,7 +256,10 @@ func _release_dead() -> void:
 	for enemy in _active:
 		if enemy.is_dying:
 			enemy.visible = false
-			_pool.append(enemy)
+			if enemy is BossEnemy:
+				enemy.queue_free()
+			else:
+				_pool.append(enemy)
 		else:
 			still_active.append(enemy)
 	_active = still_active

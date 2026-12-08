@@ -21,6 +21,8 @@ const LEVEL_CURVE_ID := &"level_curve_default"
 const SPAWN_CURVE_ID := &"chapter_01"
 const ELITE_ID := &"tiyanak_alpha"
 const HERB_HEAL := 25.0
+const BOSS_ID := &"white_lady"
+const BOSS_SPAWN_DISTANCE := 300.0
 ## Big Sinag jackpot: this fraction of the current level's XP requirement (at least the minimum).
 const BIG_XP_FRACTION := 0.5
 const BIG_XP_MINIMUM := 10.0
@@ -39,6 +41,9 @@ var enemies: EnemyManager
 var run_state: RunState
 var director: RunDirector = RunDirector.new()
 var chests_opened: int = 0
+## The mini-boss while it is in play, else null.
+var boss: BossEnemy
+var seal_fragments: int = 0
 
 var _planner: SpawnPlanner
 var _spawn_curve: SpawnCurveData
@@ -53,6 +58,8 @@ var _passive_pool: Array = []
 var _menu_open: bool = false
 var _game_over: bool = false
 var _chests_pending: int = 0
+var _boss_choice_pending: bool = false
+var _boss_outcome: String = ""  # "", "enraged", "banished" or "spared"
 var _banner_text: String = ""
 var _banner_left: float = 0.0
 
@@ -127,6 +134,8 @@ func _physics_process(delta: float) -> void:
 	_peak_alive = maxi(_peak_alive, total_alive)
 	pressure = SpawnPressure.compute(run_state.level, run_state.estimated_dps(), _baseline_dps, _spawn_curve)
 	pressure *= director.spawn_mult()
+	if boss != null:
+		pressure *= RunDirector.BOSS_SPAWN_MULT
 	enemies.spawn_hp_mult = _spawn_curve.enemy_hp_mult(run_time / 60.0, run_state.evolution_count())
 	enemies.spawn_damage_mult = _spawn_curve.enemy_damage_mult(run_time / 60.0)
 	Enemy.burrow_speed_mult = director.burrow_speed_mult(run_time)
@@ -135,6 +144,8 @@ func _physics_process(delta: float) -> void:
 	_let_thieves_steal()
 	for i in director.take_due_elites(run_time):
 		_spawn_elite()
+	if director.take_due_boss(run_time):
+		_spawn_boss()
 	if _banner_left > 0.0:
 		_banner_left -= delta
 
@@ -206,6 +217,62 @@ func _spawn_elite() -> void:
 	_show_banner("An elite approaches: %s" % elite_data.display_name, 3.0)
 
 
+func _spawn_boss() -> void:
+	var data := DataRegistry.get_data(&"enemies", BOSS_ID) as BossData
+	if data == null:
+		return
+	var angle: float = RngService.float_range(0.0, TAU, RunRng.SPAWN)
+	var where: Vector2 = (hero.global_position + SpawnPlanner.ring_offset(angle, BOSS_SPAWN_DISTANCE)).clamp(
+		Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
+	)
+	boss = enemies.add_boss(WhiteLady.new(), data, where)
+	boss.knelt.connect(_on_boss_knelt)
+	_show_banner("%s appears" % data.display_name, 3.0)
+
+
+func _on_boss_knelt(_boss: BossEnemy) -> void:
+	_boss_choice_pending = true
+	_try_open_level_up.call_deferred()  # let the hit that did it finish first
+
+
+func _present_boss_choice() -> void:
+	var options: Array[Dictionary] = [
+		{"kind": "boss_banish", "id": str(BOSS_ID), "level": 0, "title": "Banish her",
+			"subtitle": "End the haunting", "description": "She rises x3 stronger. Defeat her for a chest"},
+		{"kind": "boss_spare", "id": str(BOSS_ID), "level": 0, "title": "Spare her",
+			"subtitle": "Hear her out", "description": "Seal Fragment, full heal, nearby enemies vanish. No chest"},
+	]
+	_menu_open = true
+	get_tree().paused = true
+	_level_up_menu.present(options, 0, "%s kneels" % boss.data.display_name)
+
+
+## `spare`: Seal Fragment, full heal and a cleared area. Otherwise she gets up enraged and the
+## chest comes only when she is defeated.
+func _resolve_boss(spare: bool) -> void:
+	_boss_outcome = "spared" if spare else "enraged"
+	RunLogger.record_build_choice(&"boss", StringName("%s_%s" % [BOSS_ID, "spared" if spare else "banished"]), 1)
+	if not spare:
+		boss.enrage()
+		_show_banner("%s is enraged!" % boss.data.display_name, 3.0)
+		return
+	seal_fragments += 1
+	hero.heal(hero.data.max_hp)
+	enemies.clear_around(hero.global_position, (boss.data as BossData).spare_clear_radius)
+	_show_banner("She gives you a Seal Fragment", 3.0)
+	enemies.remove(boss)
+	boss = null
+
+
+func _on_boss_slain() -> void:
+	boss = null
+	_boss_outcome = "banished"
+	chests_opened += 1
+	_chests_pending += 1
+	_show_banner("The White Lady is banished", 3.0)
+	_try_open_level_up.call_deferred()
+
+
 func _show_banner(text: String, seconds: float) -> void:
 	_banner_text = text
 	_banner_left = seconds
@@ -232,6 +299,9 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	run_state.kills += 1
 	if director.add_kills(1):
 		_show_banner("BLOOD MOON! Faster hordes, double Sinag", 3.0)
+	if enemy is BossEnemy:
+		_on_boss_slain()  # her reward replaces the usual drops
+		return
 	var pickup := SinagPickup.new()
 	pickup.value = enemy.data.xp_value * director.xp_mult() + enemy.stolen_xp
 	pickup.hero = hero
@@ -283,6 +353,10 @@ func _on_sinag_collected(amount: float) -> void:
 func _try_open_level_up() -> void:
 	if _menu_open or _game_over:
 		return
+	if _boss_choice_pending:
+		_boss_choice_pending = false
+		_present_boss_choice()
+		return
 	var from_chest := false
 	if run_state.pending_level_ups > 0:
 		run_state.pending_level_ups -= 1
@@ -323,6 +397,10 @@ func _on_option_chosen(option: Dictionary) -> void:
 				RunLogger.record_build_choice(&"passive", id, new_level)
 		"heal":
 			hero.heal(REST_HEAL)
+		"boss_banish":
+			_resolve_boss(false)
+		"boss_spare":
+			_resolve_boss(true)
 	_menu_open = false
 	get_tree().paused = false
 	_try_open_level_up.call_deferred()  # several level-ups may be queued
@@ -431,6 +509,8 @@ func _on_hero_died() -> void:
 		"final_pressure": snappedf(pressure, 0.01),
 		"blood_moons": director.blood_moons_triggered,
 		"chests_opened": chests_opened,
+		"white_lady": _boss_outcome,
+		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
@@ -441,6 +521,7 @@ func _on_hero_died() -> void:
 		"level": run_state.level,
 		"kills": run_state.kills,
 		"seed": RngService.current_seed,
+		"seal_fragments": seal_fragments,
 	})
 
 
@@ -452,6 +533,8 @@ func _on_run_won() -> void:
 		"peak_alive": _peak_alive,
 		"blood_moons": director.blood_moons_triggered,
 		"chests_opened": chests_opened,
+		"white_lady": _boss_outcome,
+		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
@@ -464,6 +547,7 @@ func _on_run_won() -> void:
 		"level": run_state.level,
 		"kills": run_state.kills,
 		"seed": RngService.current_seed,
+		"seal_fragments": seal_fragments,
 	})
 
 

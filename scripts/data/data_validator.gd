@@ -54,6 +54,8 @@ static func validate(entries: Array) -> Array[String]:
 			_check_weapon(resource, path, ids, problems)
 		elif resource is EnemyData:
 			_check_enemy(resource, path, problems)
+			if resource is BossData:
+				_check_boss(resource, path, problems)
 		elif resource is UpgradeData:
 			_check_upgrade(resource, path, problems)
 		elif resource is SpawnCurveData:
@@ -78,6 +80,15 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 		&"level_curves":
 			return data is LevelCurveData
 	return false
+
+
+static func _check_boss(boss: BossData, path: String, problems: Array[String]) -> void:
+	if boss.kneel_hp_share <= 0.0 or boss.kneel_hp_share >= 1.0:
+		problems.append("%s: kneel_hp_share must be between 0 and 1" % path)
+	if boss.rest_seconds <= 0.0 or boss.wail_speed <= 0.0 or boss.petal_count < 1:
+		problems.append("%s: rest_seconds, wail_speed and petal_count must be > 0" % path)
+	if boss.enrage_mult < 1.0 or boss.spare_clear_radius < 0.0:
+		problems.append("%s: enrage_mult must be >= 1 and spare_clear_radius >= 0" % path)
 
 
 static func _has_id(ids: Dictionary, category: StringName, id: StringName) -> bool:

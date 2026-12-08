@@ -51,6 +51,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_evolutions` | shipped recipes; offered only at max level with the passive; chest leads with the evolution; level-ups never offer evolved weapons; same-slot replacement; Kampilan ng Kidlat chain lightning on a fixed-seed crowd (once per enemy, range limit) |
 | `test_enemy_roster` | Duwende holds range and its pebbles can hit or be dodged; Sigbin fades, can't be hurt, reappears and leaps; Gatui blinks repeatably and steals loose Sinag; arrival minutes |
 | `test_heroes` | the three heroes' weapons and traits: Tala's spirit shot, Datu Kidlat's chain strike, Hassan's shadow step and cooldown |
+| `test_white_lady` | White Lady due once at 10:00; kneels instead of dying; wail gap, petals and vanish lunge can each hit or be dodged; recycling keeps her HP; banishing triples her stats; sparing clears nearby mobs |
 | `test_weapon_insenso` | clouds on the nearest enemy in range, extra cloud at level 5, slow on a fixed-seed crowd (half for elites), slow wears off, Calm tag |
 
 ## M1 Jira stories mapped to files
@@ -98,6 +99,7 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Three evolutions (KAN-75): Tungkod ng Babaylan, Kampilan ng Kidlat, Usok ng Ninuno | **done**: a level 8 weapon plus its paired passive makes the next elite chest offer the evolution, which replaces it in the same slot; chain lightning for Kampilan ng Kidlat. Recipes in `docs/WEAPON_DPS.md`. Playtested and accepted |
 | Enemy roster (KAN-76): Tiyanak, Aswang Scout, Red Duwende, Sigbin, Gatui | **done**: sprinting Scout (min 2), pebble-throwing Duwende (min 4), fading and leaping Sigbin (min 8), blinking Sinag-stealing Gatui (min 12). After the first playtest: a Gatui holding 300 Sinag flees (banner plus an off-screen arrow) and can escape with it; a Sigbin has 70 HP (was 30), drops 5 Sinag and takes only 15% damage mid-leap; from minute 8 regular enemies ramp to 3x HP and 1.5x damage at 20:00, plus 15% HP per evolution (`data/spawn_curves/chapter_01.tres`). They share the Tiyanak's numbers (229 alive cap at 20:00, was 230). Gatui ships without cultural review (owner's call): revisit before release. Playtested and accepted |
 | Heroes (KAN-69, 70, 71): Tala Amani, Datu Kidlat, Hassan Al-Rashid | **done**: hero select screen (R retries the same hero, N asks again); spirit summon, chain lightning and shadow step traits. Hassan and Datu ship without cultural review (owner's call): revisit before release. Playtested and accepted |
+| White Lady of Balete (KAN-78): mini-boss and secret ally | **built**: arrives at 10:00 with a health bar; wail, vanish and petal attacks; at 15% HP she kneels. Banishing makes her rise with x3 remaining HP, damage and speed (chest when defeated); sparing gives a Seal Fragment, a full heal and clears nearby enemies. Needs a playtest |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -109,7 +111,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 26 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 27 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

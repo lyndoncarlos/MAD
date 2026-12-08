@@ -17,6 +17,10 @@ const PHASES: Array = [
 ## Elites arrive at these minutes (one each).
 const ELITE_MINUTES: Array = [4.0, 8.0, 12.0, 16.0]
 
+## The chapter's mini-boss arrives once, and regular spawns thin out while it is there.
+const BOSS_MINUTE := 10.0
+const BOSS_SPAWN_MULT := 0.5
+
 ## Blood Moon: kills fill the meter; when full the moon rises for a while, then the meter restarts.
 const METER_PER_KILL := 0.01
 const BLOOD_MOON_SECONDS := 20.0
@@ -47,6 +51,7 @@ var blood_moon_left: float = 0.0
 var blood_moons_triggered: int = 0
 
 var _elites_spawned: int = 0
+var _boss_spawned: bool = false
 
 
 func elites_spawned() -> int:
@@ -125,6 +130,14 @@ func take_due_elites(run_time: float) -> int:
 		_elites_spawned += 1
 		due += 1
 	return due
+
+
+## True exactly once, when the mini-boss is due.
+func take_due_boss(run_time: float) -> bool:
+	if _boss_spawned or run_time < BOSS_MINUTE * 60.0:
+		return false
+	_boss_spawned = true
+	return true
 
 
 ## What a dying enemy drops. `roll` is a 0..1 value from the LOOT stream.
