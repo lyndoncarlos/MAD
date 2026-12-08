@@ -29,7 +29,7 @@ func run() -> Array:
 	Enemy.combat_rng = rng
 
 	var director := RunDirector.new()
-	if director.take_due_boss(599.0) or not director.take_due_boss(600.0) or director.take_due_boss(700.0):
+	if director.take_due_boss(599.0) != &"" or director.take_due_boss(600.0) != &"white_lady" or director.take_due_boss(700.0) != &"":
 		failures.append("the boss should be due exactly once, at 10:00")
 
 	# Kneels at the kneel share, even from one huge hit, and then cannot be hurt.

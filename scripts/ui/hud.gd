@@ -16,8 +16,9 @@ var _moon_bar: ProgressBar
 var _banner_label: Label
 var _build_label: Label
 var _boss_label: Label
-var _boss_bar: ProgressBar
-var _kneel_mark: ColorRect
+var _boss_box: HBoxContainer
+## One segment per boss in the fight.
+var _boss_bars: Array[ProgressBar] = []
 
 
 func _init() -> void:
@@ -111,33 +112,14 @@ func _ready() -> void:
 	_boss_label.offset_left = -250.0
 	_boss_label.offset_right = 250.0
 
-	_boss_bar = ProgressBar.new()
-	_boss_bar.show_percentage = false
-	_boss_bar.max_value = 1.0
-	_boss_bar.step = 0.001
-	_boss_bar.custom_minimum_size = Vector2(500, 18)
-	# Own styles: the default theme's fill and track look alike.
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color(0.08, 0.05, 0.08, 0.9)
-	track.border_color = Color(0.9, 0.9, 1.0)
-	track.set_border_width_all(2)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.15, 0.25)
-	fill.set_border_width_all(2)
-	fill.border_color = Color(0.9, 0.9, 1.0)
-	_boss_bar.add_theme_stylebox_override(&"background", track)
-	_boss_bar.add_theme_stylebox_override(&"fill", fill)
-	add_child(_boss_bar)
-	_boss_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_boss_bar.offset_top = 170.0
-	_boss_bar.offset_left = -250.0
-	_boss_bar.offset_right = 250.0
-	_boss_bar.offset_bottom = 188.0
-
-	_kneel_mark = ColorRect.new()  # where she gives in
-	_kneel_mark.color = Color(1.0, 0.9, 0.3)
-	_kneel_mark.size = Vector2(2, 18)
-	_boss_bar.add_child(_kneel_mark)
+	_boss_box = HBoxContainer.new()
+	_boss_box.add_theme_constant_override(&"separation", 4)
+	add_child(_boss_box)
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_boss_box.offset_top = 170.0
+	_boss_box.offset_left = -250.0
+	_boss_box.offset_right = 250.0
+	_boss_box.offset_bottom = 188.0
 
 	_build_label = Label.new()
 	_build_label.position = Vector2(12, 100)
@@ -177,14 +159,58 @@ func _process(_delta: float) -> void:
 	_banner_label.text = _world.banner()
 	_build_label.text = state.build_summary()
 	_markers.show_for(_world.enemies.thieves())
-	var boss: BossEnemy = _world.boss
-	_boss_label.visible = boss != null
-	_boss_bar.visible = boss != null
-	if boss != null:
-		_boss_label.text = "%s%s   %d / %d" % [
-			boss.data.display_name, " (enraged)" if boss.is_enraged() else "",
-			ceili(boss.hp), roundi(boss.data.max_hp)
-		]
-		_kneel_mark.visible = not boss.is_enraged()
-		_kneel_mark.position.x = _boss_bar.size.x * boss.boss_data().kneel_hp_share
-		_boss_bar.value = boss.hp_share()
+	_show_boss(_world.encounter)
+
+
+func _show_boss(encounter: BossEncounter) -> void:
+	_boss_label.visible = encounter != null
+	_boss_box.visible = encounter != null
+	if encounter == null:
+		return
+	if _boss_bars.size() != encounter.members.size():
+		_build_boss_bars(encounter.members.size())
+	var hp: float = 0.0
+	var max_hp: float = 0.0
+	for i in encounter.members.size():
+		var member: Variant = encounter.members[i]
+		var alive: bool = is_instance_valid(member) and not member.is_dying
+		_boss_bars[i].value = member.hp_share() if alive else 0.0
+		(_boss_bars[i].get_child(0) as ColorRect).visible = alive and not member.is_enraged()
+		if alive:
+			hp += member.hp
+			max_hp = member.data.max_hp
+			(_boss_bars[i].get_theme_stylebox(&"fill") as StyleBoxFlat).bg_color = (
+				member.data.body_color if encounter.members.size() > 1 else Color(0.85, 0.15, 0.25))
+			(_boss_bars[i].get_child(0) as ColorRect).position.x = _boss_bars[i].size.x * member.boss_data().kneel_hp_share
+	_boss_label.text = "%s%s   %d / %d" % [
+		encounter.title, " (enraged)" if encounter.is_enraged() else "",
+		ceili(hp), roundi(max_hp * encounter.members.size())
+	]
+
+
+func _build_boss_bars(count: int) -> void:
+	for bar in _boss_bars:
+		_boss_box.remove_child(bar)
+		bar.queue_free()
+	_boss_bars.clear()
+	for i in count:
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.max_value = 1.0
+		bar.custom_minimum_size = Vector2(0, 18)
+		bar.step = 0.001
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Own styles: the default theme's fill and track look alike.
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(0.08, 0.05, 0.08, 0.9)
+		track.border_color = Color(0.9, 0.9, 1.0)
+		track.set_border_width_all(2)
+		var fill := track.duplicate() as StyleBoxFlat
+		bar.add_theme_stylebox_override(&"background", track)
+		bar.add_theme_stylebox_override(&"fill", fill)
+		var mark := ColorRect.new()  # where this one gives in
+		mark.color = Color(1.0, 0.9, 0.3)
+		mark.size = Vector2(2, 18)
+		bar.add_child(mark)
+		_boss_box.add_child(bar)
+		_boss_bars.append(bar)

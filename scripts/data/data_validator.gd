@@ -56,6 +56,8 @@ static func validate(entries: Array) -> Array[String]:
 			_check_enemy(resource, path, problems)
 			if resource is BossData:
 				_check_boss(resource, path, problems)
+			if resource is SisterData:
+				_check_sister(resource, path, problems)
 		elif resource is UpgradeData:
 			_check_upgrade(resource, path, problems)
 		elif resource is SpawnCurveData:
@@ -89,6 +91,13 @@ static func _check_boss(boss: BossData, path: String, problems: Array[String]) -
 		problems.append("%s: rest_seconds, wail_speed and petal_count must be > 0" % path)
 	if boss.enrage_mult < 1.0 or boss.spare_clear_radius < 0.0:
 		problems.append("%s: enrage_mult must be >= 1 and spare_clear_radius >= 0" % path)
+
+
+static func _check_sister(sister: SisterData, path: String, problems: Array[String]) -> void:
+	if sister.windup_seconds <= 0.0 or sister.attack_damage <= 0.0 or sister.attack_radius <= 0.0:
+		problems.append("%s: windup_seconds, attack_damage and attack_radius must be > 0" % path)
+	if sister.element != SisterData.Element.SHADOW and sister.hazard_seconds <= 0.0:
+		problems.append("%s: this sister needs hazard_seconds > 0" % path)
 
 
 static func _has_id(ids: Dictionary, category: StringName, id: StringName) -> bool:

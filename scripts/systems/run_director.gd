@@ -17,8 +17,8 @@ const PHASES: Array = [
 ## Elites arrive at these minutes (one each).
 const ELITE_MINUTES: Array = [4.0, 8.0, 12.0, 16.0]
 
-## The chapter's mini-boss arrives once, and regular spawns thin out while it is there.
-const BOSS_MINUTE := 10.0
+## Mini-bosses as [minute, encounter id]; regular spawns thin out while one is there.
+const BOSS_SCHEDULE: Array = [[10.0, &"white_lady"], [14.0, &"mangkukulam_sisters"]]
 const BOSS_SPAWN_MULT := 0.5
 
 ## Blood Moon: kills fill the meter; when full the moon rises for a while, then the meter restarts.
@@ -51,7 +51,7 @@ var blood_moon_left: float = 0.0
 var blood_moons_triggered: int = 0
 
 var _elites_spawned: int = 0
-var _boss_spawned: bool = false
+var _bosses_taken: int = 0
 
 
 func elites_spawned() -> int:
@@ -132,12 +132,14 @@ func take_due_elites(run_time: float) -> int:
 	return due
 
 
-## True exactly once, when the mini-boss is due.
-func take_due_boss(run_time: float) -> bool:
-	if _boss_spawned or run_time < BOSS_MINUTE * 60.0:
-		return false
-	_boss_spawned = true
-	return true
+## The mini-boss due now, or &"". Each is handed out once. If several are due (a jump ahead),
+## only the latest is returned and the earlier ones are skipped.
+func take_due_boss(run_time: float) -> StringName:
+	var due: StringName = &""
+	while _bosses_taken < BOSS_SCHEDULE.size() and run_time >= float(BOSS_SCHEDULE[_bosses_taken][0]) * 60.0:
+		due = BOSS_SCHEDULE[_bosses_taken][1]
+		_bosses_taken += 1
+	return due
 
 
 ## What a dying enemy drops. `roll` is a 0..1 value from the LOOT stream.

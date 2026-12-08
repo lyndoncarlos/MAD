@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SisterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sister_data.gd" id="1_sister"]
+
+[resource]
+script = ExtResource("1_sister")
+element = 1
+kneel_line = "I walked at night to reach mothers in labour."
+attack_damage = 14.0
+attack_radius = 18.0
+windup_seconds = 0.9
+hazard_seconds = 0.0
+max_hp = 2000.0
+move_speed = 50.0
+contact_damage = 7.0
+xp_value = 0.0
+is_elite = true
+radius = 19.0
+body_color = Color(0.6, 0.4, 0.95, 1)
+kneel_hp_share = 0.15
+enrage_mult = 2.0
+rest_seconds = 2.2
+id = &"mangkukulam_shadow"
+display_name = "Shadow Sister"
+schema_version = 1
+source = "This game's own characters; mangkukulam is a Filipino folk term"
+notes = "Mini-boss trio at 14:00 (KAN-79). The healers' backstory is invented for this game, not traditional belief. Needs cultural review before public release. Placeholder stats."

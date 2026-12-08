@@ -8,6 +8,11 @@ extends Enemy
 ## Raised once, when HP reaches the kneel share. The run decides what happens next.
 signal knelt(boss: BossEnemy)
 
+## Attacks come this much more often (set by the encounter).
+var haste: float = 1.0
+## Optional Callable() -> bool: lets the encounter hold an attack back.
+var may_attack: Callable = Callable()
+
 var _kneeling: bool = false
 var _enraged: bool = false
 
@@ -20,6 +25,18 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	super(enemy_data, target)
 	_kneeling = false
 	_enraged = false
+	haste = 1.0
+
+
+## Override: true while an attack is being telegraphed.
+func is_winding_up() -> bool:
+	return false
+
+
+## Override: the data fields multiplied when enraged.
+func _enraged_properties() -> Array[StringName]:
+	return [&"move_speed", &"contact_damage", &"wail_damage", &"wail_speed",
+		&"lunge_damage", &"lunge_speed", &"petal_damage"]
 
 
 func is_enraged() -> bool:
@@ -31,8 +48,7 @@ func is_enraged() -> bool:
 func enrage() -> void:
 	var stronger := data.duplicate() as BossData  # never edit the shared resource
 	var mult: float = stronger.enrage_mult
-	for property in [&"move_speed", &"contact_damage", &"wail_damage", &"wail_speed",
-			&"lunge_damage", &"lunge_speed", &"petal_damage"]:
+	for property in _enraged_properties():
 		stronger.set(property, float(stronger.get(property)) * mult)
 	data = stronger
 	hp = minf(hp * mult, data.max_hp)

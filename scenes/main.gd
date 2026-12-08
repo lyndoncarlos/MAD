@@ -22,6 +22,10 @@ const SPAWN_CURVE_ID := &"chapter_01"
 const ELITE_ID := &"tiyanak_alpha"
 const HERB_HEAL := 25.0
 const BOSS_ID := &"white_lady"
+const SISTERS_ID := &"mangkukulam_sisters"
+const SISTER_IDS: Array[StringName] = [&"mangkukulam_fire", &"mangkukulam_shadow", &"mangkukulam_poison"]
+## Seconds to read the last sister's words before the choice opens.
+const SISTERS_CHOICE_DELAY := 2.5
 const BOSS_SPAWN_DISTANCE := 300.0
 ## Big Sinag jackpot: this fraction of the current level's XP requirement (at least the minimum).
 const BIG_XP_FRACTION := 0.5
@@ -41,8 +45,8 @@ var enemies: EnemyManager
 var run_state: RunState
 var director: RunDirector = RunDirector.new()
 var chests_opened: int = 0
-## The mini-boss while it is in play, else null.
-var boss: BossEnemy
+## The mini-boss fight in progress, else null.
+var encounter: BossEncounter
 var seal_fragments: int = 0
 
 var _planner: SpawnPlanner
@@ -59,7 +63,8 @@ var _menu_open: bool = false
 var _game_over: bool = false
 var _chests_pending: int = 0
 var _boss_choice_pending: bool = false
-var _boss_outcome: String = ""  # "", "enraged", "banished" or "spared"
+var _boss_outcomes: Dictionary = {}  # encounter id -> "enraged", "banished" or "spared"
+var _choice_delay: float = 0.0
 var _banner_text: String = ""
 var _banner_left: float = 0.0
 
@@ -134,7 +139,7 @@ func _physics_process(delta: float) -> void:
 	_peak_alive = maxi(_peak_alive, total_alive)
 	pressure = SpawnPressure.compute(run_state.level, run_state.estimated_dps(), _baseline_dps, _spawn_curve)
 	pressure *= director.spawn_mult()
-	if boss != null:
+	if encounter != null:
 		pressure *= RunDirector.BOSS_SPAWN_MULT
 	enemies.spawn_hp_mult = _spawn_curve.enemy_hp_mult(run_time / 60.0, run_state.evolution_count())
 	enemies.spawn_damage_mult = _spawn_curve.enemy_damage_mult(run_time / 60.0)
@@ -144,8 +149,15 @@ func _physics_process(delta: float) -> void:
 	_let_thieves_steal()
 	for i in director.take_due_elites(run_time):
 		_spawn_elite()
-	if director.take_due_boss(run_time):
-		_spawn_boss()
+	if encounter == null:  # a fight still going delays the next one
+		var due: StringName = director.take_due_boss(run_time)
+		if due != &"":
+			_spawn_boss(due)
+	if _choice_delay > 0.0:
+		_choice_delay -= delta
+		if _choice_delay <= 0.0:
+			_boss_choice_pending = true
+			_try_open_level_up.call_deferred()
 	if _banner_left > 0.0:
 		_banner_left -= delta
 
@@ -217,59 +229,82 @@ func _spawn_elite() -> void:
 	_show_banner("An elite approaches: %s" % elite_data.display_name, 3.0)
 
 
-func _spawn_boss() -> void:
-	var data := DataRegistry.get_data(&"enemies", BOSS_ID) as BossData
-	if data == null:
-		return
+func _spawn_boss(encounter_id: StringName) -> void:
+	var sisters: bool = encounter_id == SISTERS_ID
+	var ids: Array[StringName] = [BOSS_ID]
+	if sisters:
+		ids = SISTER_IDS
 	var angle: float = RngService.float_range(0.0, TAU, RunRng.SPAWN)
-	var where: Vector2 = (hero.global_position + SpawnPlanner.ring_offset(angle, BOSS_SPAWN_DISTANCE)).clamp(
-		Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
-	)
-	boss = enemies.add_boss(WhiteLady.new(), data, where)
-	boss.knelt.connect(_on_boss_knelt)
-	_show_banner("%s appears" % data.display_name, 3.0)
+	encounter = BossEncounter.new(encounter_id, "Mangkukulam Sisters" if sisters else "White Lady of Balete")
+	for i in ids.size():
+		var data := DataRegistry.get_data(&"enemies", ids[i]) as BossData
+		var where: Vector2 = (hero.global_position + SpawnPlanner.ring_offset(angle + TAU * i / ids.size(), BOSS_SPAWN_DISTANCE)).clamp(
+			Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
+		)
+		var member: BossEnemy = Sister.new() if sisters else WhiteLady.new()
+		encounter.add(enemies.add_boss(member, data, where))
+	encounter.one_knelt.connect(_on_boss_knelt)
+	encounter.all_knelt.connect(_on_all_knelt)
+	encounter.defeated.connect(_on_boss_slain)
+	_show_banner("%s %s" % [encounter.title, "appear" if sisters else "appears"], 3.0)
 
 
-func _on_boss_knelt(_boss: BossEnemy) -> void:
+func _on_boss_knelt(boss: BossEnemy) -> void:
+	if boss is Sister:
+		_show_banner("\"%s\"" % (boss as Sister).sister_data().kneel_line, 4.0)
+
+
+func _on_all_knelt() -> void:
+	if encounter.id == SISTERS_ID:
+		_choice_delay = SISTERS_CHOICE_DELAY
+		return
 	_boss_choice_pending = true
 	_try_open_level_up.call_deferred()  # let the hit that did it finish first
 
 
 func _present_boss_choice() -> void:
+	var sisters: bool = encounter.id == SISTERS_ID
 	var options: Array[Dictionary] = [
-		{"kind": "boss_banish", "id": str(BOSS_ID), "level": 0, "title": "Banish her",
-			"subtitle": "End the haunting", "description": "She rises x3 stronger. Defeat her for a chest"},
-		{"kind": "boss_spare", "id": str(BOSS_ID), "level": 0, "title": "Spare her",
-			"subtitle": "Hear her out", "description": "Seal Fragment, full heal, nearby enemies vanish. No chest"},
+		{"kind": "boss_banish", "id": str(encounter.id), "level": 0,
+			"title": "Banish them" if sisters else "Banish her", "subtitle": "End the haunting",
+			"description": "They rise x2 stronger. Defeat all three for two chests" if sisters
+				else "She rises x3 stronger. Defeat her for a chest"},
+		{"kind": "boss_spare", "id": str(encounter.id), "level": 0,
+			"title": "Hear them" if sisters else "Spare her",
+			"subtitle": "They were wrongly accused" if sisters else "Hear her out",
+			"description": "Seal Fragment, full heal, nearby enemies vanish. No chest"},
 	]
 	_menu_open = true
 	get_tree().paused = true
-	_level_up_menu.present(options, 0, "%s kneels" % boss.data.display_name)
+	_level_up_menu.present(options, 0, "%s %s" % [encounter.title, "kneel" if sisters else "kneels"])
 
 
-## `spare`: Seal Fragment, full heal and a cleared area. Otherwise she gets up enraged and the
-## chest comes only when she is defeated.
+## `spare`: Seal Fragment, full heal and a cleared area. Otherwise they get up enraged and the
+## chests come only when all are defeated.
 func _resolve_boss(spare: bool) -> void:
-	_boss_outcome = "spared" if spare else "enraged"
-	RunLogger.record_build_choice(&"boss", StringName("%s_%s" % [BOSS_ID, "spared" if spare else "banished"]), 1)
+	_boss_outcomes[encounter.id] = "spared" if spare else "enraged"
+	RunLogger.record_build_choice(&"boss", StringName("%s_%s" % [encounter.id, "spared" if spare else "banished"]), 1)
 	if not spare:
-		boss.enrage()
-		_show_banner("%s is enraged!" % boss.data.display_name, 3.0)
+		encounter.enrage()
+		_show_banner("%s %s enraged!" % [encounter.title, "are" if encounter.id == SISTERS_ID else "is"], 3.0)
 		return
 	seal_fragments += 1
 	hero.heal(hero.data.max_hp)
-	enemies.clear_around(hero.global_position, (boss.data as BossData).spare_clear_radius)
-	_show_banner("She gives you a Seal Fragment", 3.0)
-	enemies.remove(boss)
-	boss = null
+	var members: Array[BossEnemy] = encounter.living()
+	enemies.clear_around(hero.global_position, members[0].boss_data().spare_clear_radius)
+	for member in members:
+		enemies.remove(member)
+	_show_banner("You receive a Seal Fragment", 3.0)
+	encounter = null
 
 
 func _on_boss_slain() -> void:
-	boss = null
-	_boss_outcome = "banished"
-	chests_opened += 1
-	_chests_pending += 1
-	_show_banner("The White Lady is banished", 3.0)
+	var chests: int = 2 if encounter.id == SISTERS_ID else 1
+	_boss_outcomes[encounter.id] = "banished"
+	chests_opened += chests
+	_chests_pending += chests
+	_show_banner("%s %s banished" % [encounter.title, "are" if encounter.id == SISTERS_ID else "is"], 3.0)
+	encounter = null
 	_try_open_level_up.call_deferred()
 
 
@@ -300,8 +335,7 @@ func _on_enemy_died(enemy: Enemy) -> void:
 	if director.add_kills(1):
 		_show_banner("BLOOD MOON! Faster hordes, double Sinag", 3.0)
 	if enemy is BossEnemy:
-		_on_boss_slain()  # her reward replaces the usual drops
-		return
+		return  # the encounter's reward replaces the usual drops
 	var pickup := SinagPickup.new()
 	pickup.value = enemy.data.xp_value * director.xp_mult() + enemy.stolen_xp
 	pickup.hero = hero
@@ -509,7 +543,8 @@ func _on_hero_died() -> void:
 		"final_pressure": snappedf(pressure, 0.01),
 		"blood_moons": director.blood_moons_triggered,
 		"chests_opened": chests_opened,
-		"white_lady": _boss_outcome,
+		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
+		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
@@ -533,7 +568,8 @@ func _on_run_won() -> void:
 		"peak_alive": _peak_alive,
 		"blood_moons": director.blood_moons_triggered,
 		"chests_opened": chests_opened,
-		"white_lady": _boss_outcome,
+		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
+		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
