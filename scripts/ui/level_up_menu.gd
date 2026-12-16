@@ -39,7 +39,7 @@ func _ready() -> void:
 	column.add_child(_row)
 
 
-func present(options: Array[Dictionary], new_level: int, title_override: String = "") -> void:
+func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0) -> void:
 	_options = options
 	_title.text = title_override if not title_override.is_empty() else "Level %d! Choose one" % new_level
 	for child in _row.get_children():
@@ -54,7 +54,7 @@ func present(options: Array[Dictionary], new_level: int, title_override: String 
 		button.pressed.connect(_choose.bind(i))
 		_row.add_child(button)
 	visible = true
-	(_row.get_child(0) as Button).call_deferred("grab_focus")
+	(_row.get_child(focus_index) as Button).call_deferred("grab_focus")
 
 
 func _choose(index: int) -> void:

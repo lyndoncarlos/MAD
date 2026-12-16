@@ -23,6 +23,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 RngService="*res://scripts/core/rng_service.gd"
 RunLogger="*res://scripts/core/run_logger.gd"
 DataRegistry="*res://scripts/data/data_registry.gd"
+SaveService="*res://scripts/core/save_service.gd"
 
 [display]
 

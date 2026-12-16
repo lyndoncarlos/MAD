@@ -680,6 +680,7 @@ func _on_hero_died() -> void:
 	var cause: String = str(hero.last_damage_source)
 	if cause.is_empty():
 		cause = "unknown"
+	SaveService.record_run(hero_id, false, run_time, run_state.kills)
 	RunLogger.end_run(cause, run_state.level, run_state.kills, {
 		"peak_alive": _peak_alive,
 		"final_pressure": snappedf(pressure, 0.01),
@@ -708,6 +709,7 @@ func _on_run_won() -> void:
 	if _game_over:
 		return
 	_game_over = true
+	SaveService.record_run(hero_id, true, run_time, run_state.kills)
 	RunLogger.end_run("victory", run_state.level, run_state.kills, {
 		"peak_alive": _peak_alive,
 		"blood_moons": director.blood_moons_triggered,
@@ -785,9 +787,15 @@ func _show_hero_select() -> void:
 	add_child(menu)
 	menu.option_chosen.connect(func(option: Dictionary) -> void:
 		chosen_hero = StringName(option["id"])
+		SaveService.set_last_hero(chosen_hero)
 		get_tree().reload_current_scene.call_deferred()
 	)
-	menu.present(options, 0, "Choose your hero")
+	var title := "Choose your hero"
+	var saved: SaveData = SaveService.data
+	if saved.runs > 0:
+		var best: int = int(saved.best_time)
+		title += "\nRuns %d   Wins %d   Best %02d:%02d" % [saved.runs, saved.wins, floori(best / 60.0), best % 60]
+	menu.present(options, 0, title, maxi(HERO_ORDER.find(saved.last_hero), 0))
 
 
 ## Seed priority: a queued restart request, then "--seed=N" on the command line, else random.

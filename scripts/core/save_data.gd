@@ -1,0 +1,89 @@
+class_name SaveData
+extends RefCounted
+## What is kept between runs (KAN-87). Plain data and migrations; SaveService does the file work.
+##
+## To change the format: raise VERSION, add a step to _migrations() that turns the previous
+## version's dictionary into the new one, and add a test with an old file.
+
+const VERSION := 1
+
+var runs: int = 0
+var wins: int = 0
+var best_time: float = 0.0
+var total_kills: int = 0
+## hero id -> {"runs": int, "wins": int}
+var heroes: Dictionary = {}
+var last_hero: StringName = &""
+
+
+func record_run(hero_id: StringName, won: bool, seconds: float, kills: int) -> void:
+	runs += 1
+	wins += 1 if won else 0
+	best_time = maxf(best_time, seconds)
+	total_kills += kills
+	var hero: Dictionary = heroes.get(str(hero_id), {"runs": 0, "wins": 0})
+	hero["runs"] += 1
+	hero["wins"] += 1 if won else 0
+	heroes[str(hero_id)] = hero
+
+
+func to_dict() -> Dictionary:
+	return {
+		"version": VERSION,
+		"stats": {
+			"runs": runs, "wins": wins, "best_time": best_time, "total_kills": total_kills,
+			"heroes": heroes.duplicate(true),
+		},
+		"last_hero": str(last_hero),
+	}
+
+
+## The version a saved dictionary was written as. Files from before versioning count as 0.
+static func version_of(raw: Dictionary) -> int:
+	return int(_number(raw, "version"))
+
+
+## Reads a dictionary of this version or older. Missing or mistyped values get defaults.
+static func from_dict(raw: Dictionary) -> SaveData:
+	var current: Dictionary = raw.duplicate(true)
+	var steps: Array[Callable] = _migrations()
+	for from in range(maxi(version_of(raw), 0), VERSION):
+		current = steps[from].call(current)
+	var data := SaveData.new()
+	var stats: Dictionary = _dict(current, "stats")
+	data.runs = int(_number(stats, "runs"))
+	data.wins = int(_number(stats, "wins"))
+	data.best_time = _number(stats, "best_time")
+	data.total_kills = int(_number(stats, "total_kills"))
+	var saved_heroes: Dictionary = _dict(stats, "heroes")
+	for id in saved_heroes:
+		var hero: Dictionary = _dict(saved_heroes, id)
+		data.heroes[str(id)] = {"runs": int(_number(hero, "runs")), "wins": int(_number(hero, "wins"))}
+	var hero_id: Variant = current.get("last_hero", "")
+	if hero_id is String:
+		data.last_hero = StringName(hero_id)
+	return data
+
+
+## Step i turns version i into version i + 1.
+static func _migrations() -> Array[Callable]:
+	return [_v0_to_v1]
+
+
+## v0 (unversioned) kept the counters at the top level.
+static func _v0_to_v1(old: Dictionary) -> Dictionary:
+	return {
+		"version": 1,
+		"stats": {"runs": old.get("runs", 0), "wins": old.get("wins", 0)},
+		"last_hero": old.get("last_hero", ""),
+	}
+
+
+static func _number(from: Dictionary, key: Variant) -> float:
+	var value: Variant = from.get(key, 0)
+	return float(value) if value is int or value is float else 0.0
+
+
+static func _dict(from: Dictionary, key: Variant) -> Dictionary:
+	var value: Variant = from.get(key, {})
+	return value if value is Dictionary else {}
