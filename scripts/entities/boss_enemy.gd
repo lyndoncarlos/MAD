@@ -31,6 +31,14 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	can_kneel = true
 
 
+## Sets max HP (and HP) to `mult` times the authored value. Call before the fight starts.
+func scale_hp(mult: float) -> void:
+	var scaled := data.duplicate() as BossData  # never edit the shared resource
+	scaled.max_hp *= mult
+	data = scaled
+	hp = scaled.max_hp
+
+
 ## Override: true while an attack is being telegraphed.
 func is_winding_up() -> bool:
 	return false

@@ -64,10 +64,27 @@ func run() -> Array:
 		failures.append("the lower half should be hidden on the map, away from the hero")
 	w.hero.position = boss.lower_half
 	boss.position = Vector2(900.0, 0.0)
-	for i in int(3.1 / World.STEP):
+	for i in int(2.0 / World.STEP):
+		boss._update_salting(World.STEP)
+	if boss.aggression() <= 1.0:
+		failures.append("she should be more aggressive while being salted")
+	var filled: float = boss.salt_progress
+	w.hero.position = boss.lower_half + Vector2(500.0, 0.0)
+	boss._update_salting(1.0)
+	if not is_equal_approx(boss.salt_progress, filled - 0.5):
+		failures.append("leaving should drain the salting gradually, not reset it")
+	if boss.aggression() != 1.0:
+		failures.append("she should calm down once the hero leaves the lower half")
+	w.hero.position = boss.lower_half
+	boss.salt_progress = 0.0
+	for i in int(3.5 / World.STEP):
+		boss._update_salting(World.STEP)
+	if boss.phase == Manananggal.Phase.STUNNED:
+		failures.append("salting should take four seconds")
+	for i in int(0.6 / World.STEP):
 		boss._update_salting(World.STEP)
 	if boss.phase != Manananggal.Phase.STUNNED:
-		failures.append("three seconds by the lower half should salt it")
+		failures.append("four seconds by the lower half should salt it")
 	var before: float = boss.hp
 	boss.take_damage(100.0)
 	if not is_equal_approx(before - boss.hp, 150.0):
@@ -90,7 +107,7 @@ func run() -> Array:
 	if not boss.is_kneeling() or boss.stage != 3:
 		failures.append("with fragments she should kneel at 15%")
 	boss.enrage()
-	if not is_equal_approx(boss.hp, boss.data.max_hp * 0.3) or boss.info().swoop_damage != 36.0:
+	if not is_equal_approx(boss.hp, boss.data.max_hp * 0.3) or boss.info().swoop_damage != 46.0:
 		failures.append("ending her should double remaining HP and damage")
 	w.free_all()
 	return failures

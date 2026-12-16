@@ -77,6 +77,7 @@ var _chests_pending: int = 0
 var _boss_choice_pending: bool = false
 var _boss_outcomes: Dictionary = {}  # encounter id -> "enraged", "banished" or "spared"
 var _choice_delay: float = 0.0
+var _boss_fights: Array[Dictionary] = []  # one entry per boss fight, for the run log
 var _victory_title: String = "You survived the night"
 var _banner_text: String = ""
 var _banner_left: float = 0.0
@@ -124,6 +125,7 @@ func _ready() -> void:
 	_baseline_dps = maxf(1.0, run_state.estimated_dps())
 
 	_build_ui()
+	hero.damaged.connect(_on_hero_damaged)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--start-minute="):
 			run_time = arg.trim_prefix("--start-minute=").to_float() * 60.0  # testing aid
@@ -131,6 +133,8 @@ func _ready() -> void:
 			_grant_test_weapons(arg.trim_prefix("--weapons="))  # testing aid
 		elif arg.begins_with("--passives="):
 			_grant_test_passives(arg.trim_prefix("--passives="))  # testing aid
+		elif arg.begins_with("--fragments="):
+			seal_fragments = arg.trim_prefix("--fragments=").to_int()  # testing aid
 
 
 func _physics_process(delta: float) -> void:
@@ -144,6 +148,8 @@ func _physics_process(delta: float) -> void:
 		Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)
 	)
 	_hold_arena()
+	if encounter != null:
+		_boss_fights.back()["seconds"] += delta
 	var alive: Dictionary = _alive_counts()
 	var total_alive := 0
 	for count in alive.values():
@@ -151,12 +157,13 @@ func _physics_process(delta: float) -> void:
 	_peak_alive = maxi(_peak_alive, total_alive)
 	pressure = SpawnPressure.compute(run_state.level, run_state.estimated_dps(), _baseline_dps, _spawn_curve)
 	pressure *= director.spawn_mult()
+	hero.regen_mult = RunDirector.BOSS_REGEN_MULT if encounter != null else 1.0
 	if encounter != null:
-		pressure *= RunDirector.BOSS_SPAWN_MULT
+		pressure *= RunDirector.boss_spawn_mult(encounter.id)
 	enemies.spawn_hp_mult = _spawn_curve.enemy_hp_mult(run_time / 60.0, run_state.evolution_count())
 	enemies.spawn_damage_mult = _spawn_curve.enemy_damage_mult(run_time / 60.0)
 	Enemy.burrow_speed_mult = director.burrow_speed_mult(run_time)
-	for order in _planner.plan(delta, run_time, alive, pressure):
+	for order in _planner.plan(delta, RunDirector.spawn_time(run_time), alive, pressure):
 		_spawn_order(order)
 	_let_thieves_steal()
 	for i in director.take_due_elites(run_time):
@@ -272,8 +279,37 @@ func _spawn_boss(encounter_id: StringName) -> void:
 	encounter.one_knelt.connect(_on_boss_knelt)
 	encounter.all_knelt.connect(_on_all_knelt)
 	encounter.defeated.connect(_on_boss_slain)
+	_scale_and_record()
 	_open_arena()
 	_play_intro()
+
+
+## Fits boss HP to the build, and starts this fight's log entry.
+func _scale_and_record() -> void:
+	var dps: float = run_state.estimated_dps()
+	var mult: float = 1.0
+	for member in encounter.living():
+		mult = BossScaling.hp_mult(dps, member.boss_data().reference_dps, member.boss_data().hp_scaling_power)
+		member.scale_hp(mult)
+	_boss_fights.append({
+		"boss": str(encounter.id), "minute": snappedf(run_time / 60.0, 0.1), "level": run_state.level,
+		"dps": snappedf(dps, 0.1), "hp_mult": snappedf(mult, 0.01),
+		"seconds": 0.0, "damage_taken": 0.0, "outcome": "unfinished",
+	})
+
+
+func _on_hero_damaged(amount: float) -> void:
+	if encounter != null:
+		_boss_fights.back()["damage_taken"] += amount
+
+
+## The log entries, with the final outcomes filled in.
+func _boss_fight_log() -> Array:
+	for fight in _boss_fights:
+		var outcome: String = _boss_outcomes.get(StringName(fight["boss"]), "")
+		fight["outcome"] = outcome if outcome != "" else "unfinished"
+		fight["seconds"] = snappedf(fight["seconds"], 0.1)
+	return _boss_fights
 
 
 ## Clears the nearby crowd and raises the ring around where the hero stands.
@@ -652,6 +688,7 @@ func _on_hero_died() -> void:
 		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
 		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
 		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
+		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
@@ -678,6 +715,7 @@ func _on_run_won() -> void:
 		"white_lady": _boss_outcomes.get(BOSS_ID, ""),
 		"sisters": _boss_outcomes.get(SISTERS_ID, ""),
 		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
+		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),

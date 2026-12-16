@@ -9,6 +9,11 @@ extends EnemyData
 @export var enrage_mult: float = 3.0
 ## Sparing clears non-elite enemies this close to the hero.
 @export var spare_clear_radius: float = 450.0
+## Estimated build DPS at which max_hp applies as written (see BossScaling). 0 = never scaled.
+@export var reference_dps: float = 0.0
+## How steeply HP follows build DPS (see BossScaling). Fights against several targets spread
+## builds further apart, so they need a higher value.
+@export var hp_scaling_power: float = 1.4
 ## Seconds of drifting between attacks.
 @export var rest_seconds: float = 2.0
 

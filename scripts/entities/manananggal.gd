@@ -42,6 +42,12 @@ var _swoops_left: int = 0
 var _dive_hit: bool = false
 var _salt_wait: float = 0.0
 var _strike_left: float = 0.0
+var _salting: bool = false
+
+
+## How much faster she moves and readies attacks right now.
+func aggression() -> float:
+	return info().salting_aggression if _salting else 1.0
 
 
 func info() -> ManananggalData:
@@ -54,6 +60,7 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	_next = 0
 	salt_progress = 0.0
 	_salt_wait = 0.0
+	_salting = false
 	_strike_left = 0.0
 	_rest()
 
@@ -141,8 +148,8 @@ func _fight(delta: float) -> void:
 		Phase.REST:
 			var to_hero: Vector2 = hero.position - position
 			if to_hero.length() > 0.01:
-				position += to_hero.normalized() * data.move_speed * delta
-			if _time >= info().rest_seconds / haste:
+				position += to_hero.normalized() * data.move_speed * aggression() * delta
+			if _time >= info().rest_seconds / (haste * aggression()):
 				var cycle: Array = _attacks()
 				begin(cycle[_next % cycle.size()])
 				_next += 1
@@ -236,15 +243,18 @@ func _dive(delta: float) -> void:
 
 
 func _update_salting(delta: float) -> void:
+	_salting = false
 	if stage < 2 or phase == Phase.STUNNED or is_away():
 		return
 	_salt_wait = maxf(0.0, _salt_wait - delta)
 	if _salt_wait > 0.0 or hero.position.distance_to(lower_half) > info().salt_radius:
-		salt_progress = 0.0
+		salt_progress = maxf(0.0, salt_progress - info().salt_decay * delta)
 		return
+	_salting = true
 	salt_progress += delta
 	if salt_progress >= info().salt_seconds:
 		salt_progress = 0.0
+		_salting = false
 		_salt_wait = info().salt_cooldown
 		phase = Phase.STUNNED
 		_time = 0.0
@@ -258,6 +268,7 @@ func _rest() -> void:
 
 func _on_knelt() -> void:
 	_rest()
+	_salting = false
 	salt_progress = 0.0
 
 

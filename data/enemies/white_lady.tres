@@ -4,13 +4,14 @@
 
 [resource]
 script = ExtResource("1_boss")
-max_hp = 3000.0
+max_hp = 3300.0
 move_speed = 45.0
 contact_damage = 8.0
 xp_value = 0.0
 is_elite = true
 radius = 24.0
 body_color = Color(0.92, 0.94, 1, 1)
+reference_dps = 120.0
 id = &"white_lady"
 display_name = "White Lady of Balete"
 schema_version = 1

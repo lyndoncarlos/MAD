@@ -25,6 +25,8 @@ var pickup_mult: float = 1.0
 var damage_taken_mult: float = 1.0
 ## HP restored per second (Banig).
 var hp_regen: float = 0.0
+## Scales regen for the moment (the run lowers it during boss fights).
+var regen_mult: float = 1.0
 ## Id of whatever dealt the last hit (shown on the game-over screen and logged).
 var last_damage_source: StringName = &""
 ## Set by whoever creates the hero, so weapons can find enemies.
@@ -87,7 +89,7 @@ func tick_regen(delta: float) -> void:
 	if hp_regen <= 0.0 or data == null or _dead:
 		return
 	var before: float = current_hp
-	heal(hp_regen * delta)
+	heal(hp_regen * regen_mult * delta)
 	_regen_unshown += current_hp - before
 	_regen_popup_left -= delta
 	if _regen_popup_left <= 0.0 and _regen_unshown >= 1.0:

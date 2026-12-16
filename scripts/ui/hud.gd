@@ -143,7 +143,7 @@ func _process(_delta: float) -> void:
 	_hp_bar.max_value = hero.data.max_hp
 	_hp_bar.value = hero.current_hp
 	_regen_label.visible = hero.hp_regen > 0.0
-	_regen_label.text = "+%.1f HP/s" % hero.hp_regen
+	_regen_label.text = "+%.1f HP/s" % (hero.hp_regen * hero.regen_mult)
 	_info_label.text = "Kills: %d   Alive: %d   Pressure: x%.2f   Seed: %d   FPS: %d" % [
 		state.kills, _world.enemies.alive_count(), _world.pressure,
 		RngService.current_seed, Engine.get_frames_per_second()

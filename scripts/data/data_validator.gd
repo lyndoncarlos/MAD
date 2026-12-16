@@ -93,6 +93,8 @@ static func _check_boss(boss: BossData, path: String, problems: Array[String]) -
 		problems.append("%s: rest_seconds, wail_speed and petal_count must be > 0" % path)
 	if boss.enrage_mult < 1.0 or boss.spare_clear_radius < 0.0:
 		problems.append("%s: enrage_mult must be >= 1 and spare_clear_radius >= 0" % path)
+	if boss.reference_dps < 0.0 or boss.hp_scaling_power <= 0.0:
+		problems.append("%s: reference_dps must be >= 0 and hp_scaling_power > 0" % path)
 
 
 static func _check_sister(sister: SisterData, path: String, problems: Array[String]) -> void:

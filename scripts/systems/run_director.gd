@@ -20,6 +20,10 @@ const ELITE_MINUTES: Array = [4.0, 8.0, 12.0, 16.0]
 ## Bosses as [minute, encounter id]; regular spawns thin out while one is there.
 const BOSS_SCHEDULE: Array = [[10.0, &"white_lady"], [14.0, &"mangkukulam_sisters"], [18.0, &"manananggal"]]
 const BOSS_SPAWN_MULT := 0.5
+## The chapter boss keeps more of the crowd with her; without it she felt weaker than the sisters.
+const CHAPTER_BOSS_SPAWN_MULT := 1.2
+## HP regen is scaled by this while a boss fight is on, so regen builds cannot outlast bosses.
+const BOSS_REGEN_MULT := 0.5
 
 ## Blood Moon: kills fill the meter; when full the moon rises for a while, then the meter restarts.
 const METER_PER_KILL := 0.01
@@ -113,6 +117,16 @@ static func elite_hp_mult(elite_number: int) -> float:
 ## 1.0 at the start of the run, falling to 1 / (1 + DROP_FALLOFF) at 20:00.
 static func drop_scale(run_time: float) -> float:
 	return 1.0 / (1.0 + DROP_FALLOFF * clampf(run_time / DURATION_SECONDS, 0.0, 1.0))
+
+
+static func boss_spawn_mult(encounter_id: StringName) -> float:
+	return CHAPTER_BOSS_SPAWN_MULT if encounter_id == &"manananggal" else BOSS_SPAWN_MULT
+
+
+## The time to read the spawn curve at. Waves end at 20:00, but the clock holds there until the
+## chapter boss falls, so the last waves keep running.
+static func spawn_time(run_time: float) -> float:
+	return minf(run_time, DURATION_SECONDS - 0.01)
 
 
 func spawn_mult() -> float:
