@@ -1,6 +1,6 @@
 class_name GameOverScreen
 extends CanvasLayer
-## Shown when the hero dies. R restarts with the same seed, N starts a new run.
+## Shown when the hero dies. R restarts with the same seed, N goes back to the Bahay Kubo.
 
 signal restart_requested(same_seed: bool)
 
@@ -46,7 +46,7 @@ func _ready() -> void:
 	column.add_child(same_button)
 
 	var new_button := Button.new()
-	new_button.text = "New run  [N]"
+	new_button.text = "Back to the Bahay Kubo  [N]"
 	new_button.custom_minimum_size = Vector2(300, 48)
 	new_button.pressed.connect(_request.bind(false))
 	column.add_child(new_button)
@@ -85,8 +85,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
 	if key_event.keycode == KEY_R:
+		get_viewport().set_input_as_handled()  # first: the request reloads the scene
 		_request(true)
-		get_viewport().set_input_as_handled()
 	elif key_event.keycode == KEY_N:
+		get_viewport().set_input_as_handled()  # first: the request reloads the scene
 		_request(false)
-		get_viewport().set_input_as_handled()

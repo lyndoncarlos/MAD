@@ -45,6 +45,9 @@ const BIG_XP_MINIMUM := 10.0
 
 ## The hero picked on the select screen; kept for "retry", cleared for "new run".
 static var chosen_hero: StringName = &""
+## Menu routing that has to survive a scene reload (see ScreenRouter).
+static var _selecting: bool = false
+static var _went_home: bool = false
 const HERO_ORDER: Array[StringName] = [&"tala", &"datu_kidlat", &"hassan"]
 
 var run_time: float = 0.0
@@ -86,11 +89,15 @@ var _banner_left: float = 0.0
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
-	var picked: StringName = _resolve_hero()
-	if picked == &"":
-		_show_hero_select()
-		return  # the scene reloads once a hero is picked
-	hero_id = picked
+	var route: Dictionary = _resolve_screen()
+	match route["screen"]:
+		ScreenRouter.Screen.HUB:
+			_show_hub()
+			return  # the scene reloads once a run is started
+		ScreenRouter.Screen.HERO_SELECT:
+			_show_hero_select()
+			return
+	hero_id = route["hero"]
 
 	var run_seed: int = RngService.start_run(_resolve_seed())
 	Enemy.combat_rng = RngService.rng()
@@ -782,7 +789,9 @@ func _pay_out(won: bool) -> Dictionary:
 func _on_restart_requested(same_seed: bool) -> void:
 	RngService.queued_seed = RngService.current_seed if same_seed else RngService.FORCE_RANDOM
 	if not same_seed:
-		chosen_hero = &""  # a new run goes back to the select screen
+		chosen_hero = &""  # back to the Bahay Kubo
+		_selecting = false
+		_went_home = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -804,17 +813,31 @@ func _build_ui() -> void:
 	_game_over_screen.restart_requested.connect(_on_restart_requested)
 
 
-## "--hero=id" first, then the last pick. Empty means "ask". Headless runs never ask.
-func _resolve_hero() -> StringName:
+func _resolve_screen() -> Dictionary:
+	var flag_hero: StringName = &""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--hero="):
 			var wanted := StringName(arg.trim_prefix("--hero="))
 			if DataRegistry.get_data(&"heroes", wanted) != null:
-				return wanted
-			push_warning("[RunWorld] unknown hero '%s'" % wanted)
-	if chosen_hero != &"":
-		return chosen_hero
-	return hero_id if DisplayServer.get_name() == "headless" else &""
+				flag_hero = wanted
+			else:
+				push_warning("[RunWorld] unknown hero '%s'" % wanted)
+	return ScreenRouter.resolve(flag_hero, chosen_hero, _selecting, _went_home, DisplayServer.get_name() == "headless", hero_id)
+
+
+func _show_hub() -> void:
+	var names: Dictionary = {}
+	for id in HERO_ORDER:
+		names[id] = (DataRegistry.get_data(&"heroes", id) as HeroData).display_name
+	var hub := HubScreen.new()
+	hub.setup(SaveService.data, names)
+	hub.enter_night.connect(func() -> void:
+		_selecting = true
+		get_tree().reload_current_scene.call_deferred()
+	)
+	hub.open_store.connect(_open_store.bind(hub))
+	hub.quit_requested.connect(func() -> void: get_tree().quit())
+	add_child(hub)
 
 
 func _show_hero_select() -> void:
@@ -835,18 +858,16 @@ func _show_hero_select() -> void:
 		SaveService.set_last_hero(chosen_hero)
 		get_tree().reload_current_scene.call_deferred()
 	)
-	var title := "Choose your hero"
-	var saved: SaveData = SaveService.data
-	if saved.runs > 0:
-		var best: int = int(saved.best_time)
-		title += "\nRuns %d   Wins %d   Best %02d:%02d   Essence %d" % [saved.runs, saved.wins, floori(best / 60.0), best % 60, saved.essence]
-	menu.present(options, 0, title, maxi(HERO_ORDER.find(saved.last_hero), 0))
-	menu.set_extra("Sari-sari Store (%d Essence)" % saved.essence)
-	menu.extra_requested.connect(_open_store.bind(menu))
+	menu.present(options, 0, "Choose your hero", maxi(HERO_ORDER.find(SaveService.data.last_hero), 0))
+	menu.enable_back()
+	menu.back_requested.connect(func() -> void:
+		_selecting = false
+		get_tree().reload_current_scene.call_deferred()
+	)
 
 
-func _open_store(menu: LevelUpMenu) -> void:
-	menu.visible = false
+func _open_store(hub: HubScreen) -> void:
+	hub.visible = false
 	var upgrades: Array = []
 	for id in _sorted_ids(&"awakenings"):
 		upgrades.append(DataRegistry.get_data(&"awakenings", id))

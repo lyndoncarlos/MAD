@@ -55,6 +55,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_save_data` | profile round trip, migrations from older versions, corrupt file falls back to the backup, newer saves are not overwritten, test runs do not save |
 | `test_awakenings` | Spirit Awakening prices and caps, buying and saving, v2 migration, HP/speed/pickup bonuses, rerolls only where offered |
 | `test_store` | Sari-sari Store card text and states, buying through the screen, refunds only after confirming, both saved |
+| `test_hub` | which screen opens on launch, retry, going home and with `--hero=`; Records values; Back from Records and hero select |
 | `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
@@ -115,7 +116,8 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Save and load (KAN-87) | **done**: runs, wins, best time, kills and last hero are kept in `user://save/profile.json`. Runs with `--start-minute`, `--weapons`, `--passives` or `--fragments` do not save; `--save-test` uses a throwaway profile. Playtested and accepted |
 | Anito Essence (KAN-84) | **done**: a finished run pays for time, kills and resolved bosses (rates in `data/rewards/essence_default.tres`); breakdown on the results screen, total on hero select. Playtested and accepted |
 | Spirit Awakening, Tier 1 (KAN-85) | **done**: Vitality, Agility, Awareness and Lucky Talisman (level-up rerolls), effects and prices in `data/awakenings/`. Try them without buying with `--awakening=vitality:5,talisman:3` (does not save). Playtested and accepted |
-| Sari-sari Store (KAN-86) | **done**: opened with B or the button on hero select; buy Spirit Awakening levels with Anito Essence, free refund of everything. Playtested and accepted |
+| Sari-sari Store (KAN-86) | **done**: opened from the Bahay Kubo; buy Spirit Awakening levels with Anito Essence, free refund of everything. Playtested and accepted |
+| Bahay Kubo hub (KAN-88) | **done**: the game opens at the house, which leads to hero select, the Sari-sari Store and Records; N on the results screen goes back to it. Playtested and accepted |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -127,7 +129,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 35 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 36 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

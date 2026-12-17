@@ -4,13 +4,13 @@ extends CanvasLayer
 
 signal option_chosen(option: Dictionary)
 signal reroll_requested
-signal extra_requested
+signal back_requested
 
 var _options: Array[Dictionary] = []
 var _title: Label
 var _row: HBoxContainer
 var _reroll: Button
-var _extra: Button
+var _back: Button
 
 
 func _init() -> void:
@@ -49,12 +49,13 @@ func _ready() -> void:
 	_reroll.pressed.connect(_request_reroll)
 	column.add_child(_reroll)
 
-	_extra = Button.new()
-	_extra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_extra.custom_minimum_size = Vector2(300, 48)
-	_extra.visible = false
-	_extra.pressed.connect(func() -> void: extra_requested.emit())
-	column.add_child(_extra)
+	_back = Button.new()
+	_back.text = "[Esc] Back"
+	_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_back.custom_minimum_size = Vector2(220, 48)
+	_back.visible = false
+	_back.pressed.connect(_request_back)
+	column.add_child(_back)
 
 
 func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0, rerolls: int = 0) -> void:
@@ -78,10 +79,14 @@ func present(options: Array[Dictionary], new_level: int, title_override: String 
 		(_row.get_child(focus_index) as Button).call_deferred("grab_focus")
 
 
-## Shows one more button under the choices, also on the B key (hero select uses it for the store).
-func set_extra(text: String) -> void:
-	_extra.text = "[B] %s" % text
-	_extra.visible = true
+## Adds a Back button under the choices, also on Esc (hero select uses it; level-ups must not).
+func enable_back() -> void:
+	_back.visible = true
+
+
+func _request_back() -> void:
+	if visible and _back.visible:
+		back_requested.emit()
 
 
 func _choose(index: int) -> void:
@@ -99,6 +104,10 @@ func _request_reroll() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	if _back.visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_request_back()
+		return
 	var key_event := event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.echo:
 		return
@@ -110,11 +119,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			index = 1
 		KEY_3:
 			index = 2
-		KEY_B:
-			if _extra.visible:
-				extra_requested.emit()
-				get_viewport().set_input_as_handled()
-				return
 		KEY_R:
 			if _reroll.visible:
 				_request_reroll()
