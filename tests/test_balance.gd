@@ -40,7 +40,7 @@ func run() -> Array:
 	spirit_data.pacifiable = true
 	var other_data := EnemyData.new()
 	var enemy := Enemy.new()
-	Enemy.pacify_check = func() -> bool: return true
+	Enemy.pacify_check = func(_bonus: float) -> bool: return true
 	enemy.reset(spirit_data, null)
 	enemy.take_damage(9999.0)
 	if not enemy.is_dying or not enemy.pacified:
@@ -48,11 +48,11 @@ func run() -> Array:
 	enemy.reset(spirit_data, null)
 	if enemy.pacified:
 		failures.append("a reused enemy should not still be pacified")
-	Enemy.pacify_check = func() -> bool: return false
+	Enemy.pacify_check = func(_bonus: float) -> bool: return false
 	enemy.take_damage(9999.0)
 	if not enemy.is_dying or enemy.pacified:
 		failures.append("a failed roll should be an ordinary kill")
-	Enemy.pacify_check = func() -> bool: return true
+	Enemy.pacify_check = func(_bonus: float) -> bool: return true
 	enemy.reset(other_data, null)
 	enemy.take_damage(9999.0)
 	if enemy.pacified:

@@ -4,6 +4,8 @@ extends RefCounted
 
 enum State { UNREST, EVEN, PEACE }
 
+## However calm it is, some spirits still have to be fought.
+const MAX_CHANCE := 0.9
 const NAMES: Array[String] = ["Unrest", "Even", "Peace"]
 
 var data: BalanceData
@@ -27,10 +29,14 @@ func state() -> State:
 	return State.PEACE if value >= data.peace_from else State.EVEN
 
 
-func pacify_chance() -> float:
+## `bonus` is what Calm adds for this enemy (KAN-93).
+func pacify_chance(bonus: float = 0.0) -> float:
+	var base := 0.0
 	if value >= data.deep_peace_from:
-		return data.deep_pacify_chance
-	return data.pacify_chance if value >= data.peace_from else 0.0
+		base = data.deep_pacify_chance
+	elif value >= data.peace_from:
+		base = data.pacify_chance
+	return minf(base + bonus, MAX_CHANCE)
 
 
 ## Speed multiplier for pacifiable enemies.

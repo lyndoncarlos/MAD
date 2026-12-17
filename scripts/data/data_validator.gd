@@ -238,6 +238,8 @@ static func _check_weapon(weapon: WeaponData, path: String, ids: Dictionary, pro
 		problems.append("%s: slow_seconds must be >= 0" % path)
 	if weapon.slow_factor < 1.0 and weapon.slow_seconds <= 0.0:
 		problems.append("%s: a slow needs slow_seconds > 0" % path)
+	if weapon.calm_bonus < 0.0 or weapon.calm_bonus > 1.0 or (weapon.calm_bonus > 0.0 and weapon.calm_seconds <= 0.0):
+		problems.append("%s: calm_bonus must be in 0..1, with calm_seconds > 0" % path)
 	var area_pattern: bool = weapon.pattern in [WeaponData.Pattern.AURA, WeaponData.Pattern.ZONE, WeaponData.Pattern.ZONE_TRAIL]
 	if area_pattern:
 		if weapon.reach <= 0.0:

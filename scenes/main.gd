@@ -157,8 +157,8 @@ func _ready() -> void:
 	mound.answered.connect(_on_mound_answered)
 	balance = Balance.new(DataRegistry.get_data(&"balance", &"balance_default") as BalanceData)
 	var run_balance: Balance = balance
-	Enemy.pacify_check = func() -> bool:
-		var chance: float = run_balance.pacify_chance()
+	Enemy.pacify_check = func(bonus: float) -> bool:
+		var chance: float = run_balance.pacify_chance(bonus)
 		return chance > 0.0 and RngService.next_float(&"balance") < chance
 	var audio := RunAudio.new()
 	audio.setup(self)

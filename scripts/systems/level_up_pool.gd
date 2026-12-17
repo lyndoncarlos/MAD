@@ -93,6 +93,8 @@ static func _weapon_option(weapon: WeaponData, new_level: int) -> Dictionary:
 	var description: String
 	if new_level == 1:
 		description = _pattern_text(weapon.pattern)
+		if weapon.calm_bonus > 0.0:
+			description += ". The smoke calms spirits"
 	else:
 		description = "Damage +%d%%" % roundi(weapon.damage_per_level * 100.0)
 		var every: int = weapon.extra_projectile_every_levels

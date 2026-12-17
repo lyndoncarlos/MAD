@@ -13,6 +13,7 @@ signal shot_fired(enemy: Enemy, direction: Vector2)
 signal escaped(enemy: Enemy)
 
 const KNOCKBACK_DECAY := 1000.0
+const CALM_TINT := Color(0.82, 0.74, 1.0)
 ## Elites shrug off most weapon knockback, so a spear cannot pin a Tiyanak Alpha in place.
 const ELITE_KNOCKBACK_SCALE := 0.25
 ## Elites feel only this share of a slow: a 40% slow becomes 20%.
@@ -61,6 +62,9 @@ var _leap_velocity: Vector2 = Vector2.ZERO
 ## Movement multiplier from weapon slows (1.0 = normal) and how long it lasts.
 var _slow_factor: float = 1.0
 var _slow_left: float = 0.0
+## Calm from incense smoke: how long it lasts and what it adds to the pacify chance.
+var _calm_left: float = 0.0
+var _calm_bonus: float = 0.0
 var _throw_left: float = 0.0
 var _fade_in_left: float = 0.0  # time until the next fade
 var _faded_left: float = 0.0  # time left faded (> 0 means out of sight)
@@ -96,6 +100,8 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	knockback = Vector2.ZERO
 	_slow_factor = 1.0
 	_slow_left = 0.0
+	_calm_left = 0.0
+	_calm_bonus = 0.0
 	_throw_left = data.ranged_cooldown
 	_fade_in_left = data.fade_interval
 	_faded_left = 0.0
@@ -130,6 +136,8 @@ func step(delta: float) -> void:
 		if _slow_left <= 0.0:
 			_slow_factor = 1.0
 			queue_redraw()
+	if _calm_left > 0.0:
+		tick_calm(delta)
 	_state_time += delta * (burrow_speed_mult if _state == State.BURROWED else 1.0)
 	match _state:
 		State.BURROWED:
@@ -185,6 +193,8 @@ func _draw_body(offset: Vector2, radius: float, color: Color) -> void:
 	var tint: Color = data.sprite_tint
 	if _flash_left > 0.0:
 		tint *= SpriteSet.FLASH_TINT
+	if _calm_left > 0.0:
+		tint *= CALM_TINT
 	_sprites.draw(self, _anim_direction, _anim_frame, offset, tint, data.sprite_scale)
 
 
@@ -222,12 +232,33 @@ func apply_slow(factor: float, seconds: float) -> void:
 		queue_redraw()
 
 
+## Incense smoke (KAN-93). Only pacifiable enemies can be calmed; the strongest bonus counts.
+func apply_calm(bonus: float, seconds: float) -> void:
+	if not data.pacifiable or not is_targetable() or bonus <= 0.0 or seconds <= 0.0:
+		return
+	if _calm_left <= 0.0:
+		queue_redraw()
+	_calm_bonus = maxf(_calm_bonus, bonus)
+	_calm_left = maxf(_calm_left, seconds)
+
+
+func tick_calm(delta: float) -> void:
+	_calm_left = maxf(0.0, _calm_left - delta)
+	if _calm_left <= 0.0:
+		_calm_bonus = 0.0
+		queue_redraw()
+
+
+func calm_bonus() -> float:
+	return _calm_bonus if _calm_left > 0.0 else 0.0
+
+
 ## Current movement multiplier from slows (1.0 when not slowed).
 func speed_mult() -> float:
 	var own: float = _slow_factor if _slow_left > 0.0 else 1.0
 	if self is BossEnemy:
 		return own
-	var haste: float = unrest_speed_mult if data != null and data.pacifiable else 1.0
+	var haste: float = unrest_speed_mult if data != null and data.pacifiable and _calm_left <= 0.0 else 1.0
 	return minf(own, world_speed_mult) * haste
 
 
@@ -242,7 +273,7 @@ func take_damage(amount: float) -> void:
 	_flash_left = 0.08
 	queue_redraw()
 	if hp <= 0.0:
-		pacified = data.pacifiable and pacify_check.is_valid() and bool(pacify_check.call())
+		pacified = data.pacifiable and pacify_check.is_valid() and bool(pacify_check.call(calm_bonus()))
 		is_dying = true
 		visible = false
 		died.emit(self)
@@ -431,6 +462,9 @@ func _draw() -> void:
 		_draw_burrow_warning()
 		return
 	var color: Color = Color.WHITE if _flash_left > 0.0 else data.body_color
+	if _calm_left > 0.0:
+		color *= CALM_TINT
+		_draw_calm_curl()
 	if _state == State.WINDUP:
 		_draw_windup(color)
 		return
@@ -454,6 +488,14 @@ func _draw() -> void:
 		draw_circle(Vector2(0.0, -data.radius - 6.0), 4.0, Color(0.4, 0.95, 0.9))
 	if _slow_left > 0.0:
 		draw_arc(Vector2.ZERO, data.radius + 3.0, 0.0, TAU, 16, Color(0.8, 0.8, 0.85, 0.7), 2.0)
+
+
+func _draw_calm_curl() -> void:
+	var points := PackedVector2Array()
+	for k in 8:
+		var h: float = float(k) / 7.0
+		points.append(Vector2(sin(h * 6.0) * 4.0, -data.radius - 8.0 - h * 14.0))
+	draw_polyline(points, Color(0.82, 0.74, 1.0, 0.9), 2.0, true)
 
 
 func _draw_burrow_warning() -> void:

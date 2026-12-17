@@ -54,9 +54,11 @@ enum Pattern { PROJECTILE, ORBIT, AURA, ARC, ZONE_TRAIL, THROWN, ZONE }
 @export var max_level: int = 8
 ## Fractional damage gain per level (0.15 = +15% of base damage per level).
 @export var damage_per_level: float = 0.15
-## Optional status tag applied on hit, e.g. &"calm" for Insenso. Carried in the data now;
-## the Balance system that reads it arrives in M6.
+## Optional status tag applied on hit, e.g. &"calm" for Insenso.
 @export var status_effect: StringName = &""
+## Calm (KAN-93): hits add this to a pacifiable enemy's pacify chance, for `calm_seconds`.
+@export var calm_bonus: float = 0.0
+@export var calm_seconds: float = 0.0
 ## ARC: after a swing, each enemy hit arcs lightning to up to `chain_count` other enemies
 ## within `chain_range`, for `chain_damage_mult` of the hit's damage (Kampilan ng Kidlat).
 @export var chain_count: int = 0

@@ -14,7 +14,9 @@ static func strike(
 	knockback: float,
 	slow_factor: float,
 	slow_seconds: float,
-	found: Array
+	found: Array,
+	calm_bonus: float = 0.0,
+	calm_seconds: float = 0.0
 ) -> int:
 	if manager == null:
 		return 0
@@ -32,6 +34,8 @@ static func strike(
 			enemy.apply_knockback(away * knockback)
 		if slow_factor < 1.0:
 			enemy.apply_slow(slow_factor, slow_seconds)
+		if calm_bonus > 0.0:
+			enemy.apply_calm(calm_bonus, calm_seconds)  # before the damage, so a killing hit counts
 		enemy.take_damage(damage)
 		hits += 1
 	return hits

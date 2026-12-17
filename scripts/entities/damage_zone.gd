@@ -10,6 +10,8 @@ var tick_interval: float = 0.5
 var knockback: float = 0.0
 var slow_factor: float = 1.0
 var slow_seconds: float = 0.0
+var calm_bonus: float = 0.0
+var calm_seconds: float = 0.0
 var color: Color = Color(1.0, 0.6, 0.2)
 ## Draws flames instead of drifting smoke.
 var is_fire: bool = false
@@ -29,6 +31,8 @@ static func from_weapon(weapon: WeaponBase, where: Vector2) -> DamageZone:
 	zone.knockback = data.knockback
 	zone.slow_factor = data.slow_factor
 	zone.slow_seconds = data.slow_seconds
+	zone.calm_bonus = data.calm_bonus
+	zone.calm_seconds = data.calm_seconds
 	zone.color = data.color
 	zone.is_fire = data.pattern == WeaponData.Pattern.ZONE_TRAIL
 	weapon.hero.get_parent().add_child(zone)
@@ -60,7 +64,7 @@ func step(delta: float) -> int:
 	_tick_left -= delta
 	if _tick_left <= 0.0:
 		_tick_left += tick_interval
-		hits = AreaHits.strike(_enemies, position, radius, damage, knockback, slow_factor, slow_seconds, _found)
+		hits = AreaHits.strike(_enemies, position, radius, damage, knockback, slow_factor, slow_seconds, _found, calm_bonus, calm_seconds)
 	queue_redraw()
 	return hits
 
