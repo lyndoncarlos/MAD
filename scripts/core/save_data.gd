@@ -5,7 +5,7 @@ extends RefCounted
 ## To change the format: raise VERSION, add a step to _migrations() that turns the previous
 ## version's dictionary into the new one, and add a test with an old file.
 
-const VERSION := 3
+const VERSION := 4
 
 ## Anito Essence held (KAN-84).
 var essence: int = 0
@@ -18,6 +18,10 @@ var total_kills: int = 0
 ## hero id -> {"runs": int, "wins": int}
 var heroes: Dictionary = {}
 var last_hero: StringName = &""
+## Volumes from 0 to 1, and the M key's mute (KAN-95).
+var music_volume: float = 0.7
+var sfx_volume: float = 0.8
+var muted: bool = false
 
 
 func record_run(hero_id: StringName, won: bool, seconds: float, kills: int, earned: int = 0) -> void:
@@ -42,6 +46,7 @@ func to_dict() -> Dictionary:
 		"last_hero": str(last_hero),
 		"essence": essence,
 		"awakenings": awakenings.duplicate(),
+		"audio": {"music": music_volume, "sfx": sfx_volume, "muted": muted},
 	}
 
 
@@ -57,6 +62,12 @@ static func from_dict(raw: Dictionary) -> SaveData:
 	for from in range(maxi(version_of(raw), 0), VERSION):
 		current = steps[from].call(current)
 	var data := SaveData.new()
+	var audio: Dictionary = _dict(current, "audio")
+	if audio.get("music") is float or audio.get("music") is int:
+		data.music_volume = clampf(float(audio["music"]), 0.0, 1.0)
+	if audio.get("sfx") is float or audio.get("sfx") is int:
+		data.sfx_volume = clampf(float(audio["sfx"]), 0.0, 1.0)
+	data.muted = audio.get("muted") is bool and audio["muted"]
 	var stats: Dictionary = _dict(current, "stats")
 	data.essence = int(_number(current, "essence"))
 	var owned: Dictionary = _dict(current, "awakenings")
@@ -78,7 +89,7 @@ static func from_dict(raw: Dictionary) -> SaveData:
 
 ## Step i turns version i into version i + 1.
 static func _migrations() -> Array[Callable]:
-	return [_v0_to_v1, _v1_to_v2, _v2_to_v3]
+	return [_v0_to_v1, _v1_to_v2, _v2_to_v3, _v3_to_v4]
 
 
 ## v0 (unversioned) kept the counters at the top level.
@@ -103,6 +114,14 @@ static func _v2_to_v3(old: Dictionary) -> Dictionary:
 	var upgraded: Dictionary = old.duplicate(true)
 	upgraded["version"] = 3
 	upgraded["awakenings"] = {}
+	return upgraded
+
+
+## v4 added audio settings; older profiles get the default volumes.
+static func _v3_to_v4(old: Dictionary) -> Dictionary:
+	var upgraded: Dictionary = old.duplicate(true)
+	upgraded["version"] = 4
+	upgraded["audio"] = {}
 	return upgraded
 
 

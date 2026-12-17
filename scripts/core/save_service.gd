@@ -87,6 +87,13 @@ func set_last_hero(hero_id: StringName) -> void:
 	save()
 
 
+func set_audio(music: float, sfx: float, muted: bool) -> void:
+	data.music_volume = clampf(music, 0.0, 1.0)
+	data.sfx_volume = clampf(sfx, 0.0, 1.0)
+	data.muted = muted
+	save()
+
+
 ## Writes to a temporary file first, so a crash mid-write cannot leave half a profile.
 func save() -> bool:
 	if not enabled:

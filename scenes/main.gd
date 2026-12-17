@@ -92,6 +92,8 @@ var _banner_left: float = 0.0
 func _ready() -> void:
 	InputSetup.ensure_actions()
 	var route: Dictionary = _resolve_screen()
+	if route["screen"] != ScreenRouter.Screen.RUN and Sfx.service != null:
+		Sfx.service.set_music(MusicDirector.Mode.MENU)
 	match route["screen"]:
 		ScreenRouter.Screen.HUB:
 			_show_hub()
@@ -141,6 +143,9 @@ func _ready() -> void:
 	kalampag = KalampagCaster.new()
 	kalampag.setup(DataRegistry.get_data(&"kalampag", &"kalampag_default") as KalampagData, hero, enemies)
 	add_child(kalampag)
+	var audio := RunAudio.new()
+	audio.setup(self)
+	add_child(audio)
 
 	_build_ui()
 	hero.damaged.connect(_on_hero_damaged)
@@ -153,6 +158,10 @@ func _ready() -> void:
 			_grant_test_passives(arg.trim_prefix("--passives="))  # testing aid
 		elif arg.begins_with("--fragments="):
 			seal_fragments = arg.trim_prefix("--fragments=").to_int()  # testing aid
+
+
+func is_over() -> bool:
+	return _game_over
 
 
 func _physics_process(delta: float) -> void:
@@ -262,6 +271,7 @@ func _spawn_elite() -> void:
 	var elite: Enemy = enemies.spawn(elite_data, (
 		hero.global_position + SpawnPlanner.ring_offset(angle, SPAWN_RING_RADIUS)
 	).clamp(Vector2(-MAP_HALF_SIZE, -MAP_HALF_SIZE), Vector2(MAP_HALF_SIZE, MAP_HALF_SIZE)))
+	Sfx.play(&"elite_arrive")
 	elite.hp *= RunDirector.elite_hp_mult(director.elites_spawned())
 	_show_banner("An elite approaches: %s" % elite_data.display_name, 3.0)
 
@@ -317,6 +327,7 @@ func _scale_and_record() -> void:
 
 
 func _on_hero_damaged(amount: float) -> void:
+	Sfx.play(&"hero_hurt")
 	if encounter != null:
 		_boss_fights.back()["damage_taken"] += amount
 
@@ -358,6 +369,7 @@ func _hold_arena() -> void:
 
 
 func _play_intro() -> void:
+	Sfx.play(&"boss_intro")
 	var members: Array[BossEnemy] = encounter.living()
 	var middle := Vector2.ZERO
 	for member in members:
@@ -392,6 +404,7 @@ func _prepare_chapter_boss(boss: Manananggal) -> void:
 
 
 func _on_boss_knelt(boss: BossEnemy) -> void:
+	Sfx.play(&"boss_kneel")
 	if boss is Sister:
 		_show_banner("\"%s\"" % (boss as Sister).sister_data().kneel_line, 4.0)
 
@@ -519,17 +532,21 @@ func _on_enemy_died(enemy: Enemy) -> void:
 func _on_item_collected(drop: int) -> void:
 	match drop:
 		RunDirector.Drop.HERB:
+			Sfx.play(&"pickup_herb")
 			hero.heal(HERB_HEAL)
 		RunDirector.Drop.MAGNET:
+			Sfx.play(&"pickup_magnet")
 			for node in get_tree().get_nodes_in_group(&"pickups"):
 				if node is SinagPickup or node is ItemPickup:
 					node.attract()
 			_show_banner("Sinag magnet!", 1.5)
 		RunDirector.Drop.BIG_XP:
+			Sfx.play(&"pickup_big_sinag")
 			run_state.add_xp(maxf(BIG_XP_MINIMUM, run_state.xp_needed() * BIG_XP_FRACTION))
 			_show_banner("Big Sinag!", 1.5)
 			_try_open_level_up()
 		RunDirector.Drop.CHEST:
+			Sfx.play(&"pickup_chest")
 			chests_opened += 1
 			_chests_pending += 1
 			_try_open_level_up()
@@ -540,6 +557,7 @@ func _on_item_collected(drop: int) -> void:
 func _on_sinag_collected(amount: float) -> void:
 	if _game_over:
 		return
+	Sfx.play(&"pickup_sinag")
 	run_state.add_xp(amount)
 	_try_open_level_up()
 
@@ -554,6 +572,7 @@ func _try_open_level_up() -> void:
 	var from_chest := false
 	if run_state.pending_level_ups > 0:
 		run_state.pending_level_ups -= 1
+		Sfx.play(&"level_up")
 	elif _chests_pending > 0:
 		_chests_pending -= 1
 		from_chest = true
@@ -644,6 +663,7 @@ func _evolve_weapon(old_id: StringName, new_id: StringName) -> void:
 	hero.remove_weapon(old_id)
 	hero.set_weapon(evolved, 1, run_state)
 	RunLogger.record_build_choice(&"evolution", new_id, 1)
+	Sfx.play(&"evolution")
 	_show_banner("%s awakens!" % evolved.display_name, 2.5)
 
 
@@ -721,6 +741,7 @@ func _on_hero_died() -> void:
 	if _game_over:
 		return
 	_game_over = true
+	Sfx.play(&"sting_death")
 	var cause: String = str(hero.last_damage_source)
 	if cause.is_empty():
 		cause = "unknown"
@@ -755,6 +776,7 @@ func _on_run_won() -> void:
 	if _game_over:
 		return
 	_game_over = true
+	Sfx.play(&"sting_win")
 	var essence: Dictionary = _pay_out(true)
 	RunLogger.end_run("victory", run_state.level, run_state.kills, {
 		"peak_alive": _peak_alive,
@@ -843,6 +865,11 @@ func _show_hub() -> void:
 		get_tree().reload_current_scene.call_deferred()
 	)
 	hub.open_store.connect(_open_store.bind(hub))
+	hub.audio_changed.connect(func(music: float, sfx: float, muted: bool) -> void:
+		SaveService.set_audio(music, sfx, muted)
+		if Sfx.service != null:
+			Sfx.service.apply_settings()
+	)
 	hub.quit_requested.connect(func() -> void: get_tree().quit())
 	add_child(hub)
 

@@ -157,7 +157,8 @@ func _refresh() -> void:
 func _buy(index: int) -> void:
 	if _confirm.visible or index < 0 or index >= _upgrades.size():
 		return
-	_service.buy_awakening(_upgrades[index])
+	if _service.buy_awakening(_upgrades[index]):
+		Sfx.play(&"ui_buy")
 	_refresh()
 	if _buy_buttons[index].disabled and _buy_buttons[index].has_focus():
 		_focus(_back)

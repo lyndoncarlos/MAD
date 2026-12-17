@@ -15,21 +15,12 @@ var enemies: EnemyManager
 ## Expanding rings on screen: {"radius": float, "hit": bool, "age": float}.
 var _rings: Array[Dictionary] = []
 var _found: Array = []
-var _player: AudioStreamPlayer
 
 
 func setup(data: KalampagData, run_hero: Hero, manager: EnemyManager) -> void:
 	kalampag = Kalampag.new(data)
 	hero = run_hero
 	enemies = manager
-
-
-func _ready() -> void:
-	_player = AudioStreamPlayer.new()
-	_player.stream = make_gong()
-	_player.max_polyphony = 3
-	_player.volume_db = -8.0
-	add_child(_player)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -39,8 +30,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var was: Kalampag.State = kalampag.state
 	for beat in kalampag.tick(delta):
 		apply(beat)
+	if was == Kalampag.State.COOLDOWN and kalampag.state == Kalampag.State.READY:
+		Sfx.play(&"kalampag_ready")
 	position = hero.position
 	for i in range(_rings.size() - 1, -1, -1):
 		_rings[i]["age"] += delta
@@ -77,9 +71,7 @@ func apply(beat: Dictionary) -> void:
 			if child is EnemyShot:
 				child.queue_free()
 	_rings.append({"radius": radius, "hit": hit, "age": 0.0})
-	if _player != null:
-		_player.pitch_scale = 1.0 + 0.12 * float(i)
-		_player.play()
+	Sfx.play(&"kalampag_hit" if hit and i > 0 else &"kalampag_strike")
 
 
 func _draw() -> void:
@@ -101,25 +93,3 @@ func _draw() -> void:
 		var close: bool = absf(until) <= kalampag.data.hit_window
 		draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 40, Color(BRIGHT if close else BRONZE, 0.9), 3.0)
 		draw_arc(Vector2.ZERO, 30.0 + 110.0 * share, 0.0, TAU, 56, Color(BRIGHT, 0.75), 2.5)
-
-
-## Placeholder gong until KAN-95: a few inharmonic partials with a fast decay.
-static func make_gong() -> AudioStreamWAV:
-	const RATE := 22050
-	const SECONDS := 0.9
-	var samples: int = int(RATE * SECONDS)
-	var bytes := PackedByteArray()
-	bytes.resize(samples * 2)
-	var partials := [[196.0, 0.5, 4.0], [311.0, 0.28, 5.5], [467.0, 0.16, 7.0], [622.0, 0.09, 9.0]]
-	for n in samples:
-		var t: float = float(n) / RATE
-		var value: float = 0.0
-		for p: Array in partials:
-			value += sin(TAU * p[0] * t) * p[1] * exp(-p[2] * t)
-		value *= minf(1.0, t / 0.003)
-		bytes.encode_s16(n * 2, int(clampf(value, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.data = bytes
-	return wav

@@ -4,7 +4,7 @@ extends RefCounted
 ## dependency, so the headless tests can use it directly.
 
 const DATA_ROOT := "res://data"
-const CATEGORIES: Array[StringName] = [&"heroes", &"weapons", &"enemies", &"upgrades", &"spawn_curves", &"level_curves", &"rewards", &"awakenings", &"kalampag"]
+const CATEGORIES: Array[StringName] = [&"heroes", &"weapons", &"enemies", &"upgrades", &"spawn_curves", &"level_curves", &"rewards", &"awakenings", &"kalampag", &"audio"]
 
 
 ## Returns { "entries": Array[Dictionary], "errors": Array[String] }.

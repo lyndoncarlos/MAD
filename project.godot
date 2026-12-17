@@ -24,6 +24,7 @@ RngService="*res://scripts/core/rng_service.gd"
 RunLogger="*res://scripts/core/run_logger.gd"
 DataRegistry="*res://scripts/data/data_registry.gd"
 SaveService="*res://scripts/core/save_service.gd"
+AudioService="*res://scripts/core/audio_service.gd"
 
 [display]
 

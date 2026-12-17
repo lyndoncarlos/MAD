@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SfxData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sfx_data.gd" id="1_sfx"]
+
+[resource]
+script = ExtResource("1_sfx")
+volume_db = -9.0
+min_gap = 0.2
+max_voices = 1
+pitch_jitter = 0.0
+bus = &"SFX"
+id = &"pickup_magnet"
+display_name = "pickup magnet"
+schema_version = 1
+source = ""
+notes = ""

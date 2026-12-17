@@ -93,6 +93,7 @@ func _choose(index: int) -> void:
 	if not visible or index < 0 or index >= _options.size():
 		return
 	visible = false
+	Sfx.play(&"ui_confirm")
 	option_chosen.emit(_options[index])
 
 

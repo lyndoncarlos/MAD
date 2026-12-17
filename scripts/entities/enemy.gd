@@ -225,6 +225,7 @@ func take_damage(amount: float) -> void:
 		amount *= data.leap_damage_taken_mult
 	hp -= amount
 	DamageNumber.spawn(get_parent(), position, amount)
+	Sfx.play(&"enemy_hit")
 	_flash_left = 0.08
 	queue_redraw()
 	if hp <= 0.0:

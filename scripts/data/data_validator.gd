@@ -70,6 +70,9 @@ static func validate(entries: Array) -> Array[String]:
 			_check_essence(resource, path, problems)
 		elif resource is AwakeningData:
 			_check_awakening(resource, path, problems)
+		elif resource is SfxData:
+			if resource.min_gap < 0.0 or resource.max_voices < 1 or resource.pitch_jitter < 0.0 or resource.pitch_jitter >= 1.0 or not resource.bus in [&"SFX", &"Music"]:
+				problems.append("%s: min_gap >= 0, max_voices >= 1, pitch_jitter in 0..1, bus SFX or Music" % path)
 		elif resource is KalampagData:
 			_check_kalampag(resource, path, problems)
 	return problems
@@ -123,6 +126,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is AwakeningData
 		&"kalampag":
 			return data is KalampagData
+		&"audio":
+			return data is SfxData
 	return false
 
 

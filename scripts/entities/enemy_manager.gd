@@ -307,6 +307,7 @@ func _on_shot_fired(enemy: Enemy, direction: Vector2) -> void:
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
+	Sfx.play(&"elite_death" if enemy.data.is_elite or enemy is BossEnemy else &"enemy_death")
 	_remove_from_counts(enemy)
 	enemy_died.emit(enemy)
 
