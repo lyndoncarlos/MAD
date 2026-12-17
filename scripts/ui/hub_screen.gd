@@ -140,7 +140,7 @@ func _slider(text: String, value: float) -> HSlider:
 	slider.custom_minimum_size = Vector2(300, 28)
 	slider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(_v: float) -> void:
-		_emit_audio()
+		_emit_volume()
 		Sfx.play(&"ui_move")
 	)
 	_settings.add_child(slider)
@@ -149,6 +149,17 @@ func _slider(text: String, value: float) -> HSlider:
 
 func _emit_audio() -> void:
 	audio_changed.emit(_music_slider.value, _sfx_slider.value, _mute.button_pressed)
+
+
+## A slider only changes its volume. The mute is read from the save, because M may have
+## changed it since the switch was last drawn.
+func _emit_volume() -> void:
+	audio_changed.emit(_music_slider.value, _sfx_slider.value, _save.muted)
+
+
+func _process(_delta: float) -> void:
+	if _mute.button_pressed != _save.muted:
+		_mute.set_pressed_no_signal(_save.muted)
 
 
 func show_menu() -> void:

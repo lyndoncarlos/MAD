@@ -17,7 +17,7 @@ core loop: **kill → Sinag drops → pick up → level up → choose an upgrade
 5. When you die: **R** retries the same seed and hero, **N** starts a new run.
 
 **Fixed seed:** `godot --path . -- --seed=12345` (in the editor: Project Settings → Run → Main Run Args → `-- --seed=12345`).
-Run logs go to `user://run_logs/` (Editor: **Project → Open User Data Folder**).
+Run logs go to `user://run_logs/`, and test runs (testing flags or `--save-test`) to `user://run_logs_test/` (Editor: **Project → Open User Data Folder**).
 
 ## Run the tests
 ```
@@ -63,6 +63,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_balance` | Balance states and thresholds, choices that move the meter, pacifying on the killing blow, faster spirits in Unrest, only Tiyanak and Sigbin |
 | `test_calm` | Insenso's Calm: pacify chances with and without smoke, strongest bonus wins, wearing off, no Unrest speed-up while calm, only pacifiable enemies |
 | `test_ui_style` | UI theme styles, the Baybayin font covers every string, readable build names, HUD numbers behind F3 |
+| `test_bug_sweep` | regression tests from the KAN-101 sweep: mute and volume sliders, results text, hero select stats, run log folders and play time, a recharge mid-Kalampag |
 | `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
@@ -138,12 +139,17 @@ Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kr
 Try passives the same way: `godot --path . -- --passives=passive_salakot:5,passive_banig:3`.
 Regenerate the DPS table after changing weapon numbers: `godot --headless --script res://scripts/tools/weapon_dps_table.gd`.
 
+## M7 progress
+| Part | Status |
+|---|---|
+| Bug sweep (KAN-101) | **done**: nine fixes, including menus that could unpause a finished run and a blessing lost mid-Kalampag. Known open issue: Godot can segfault while closing after a stretch of play. Playtested and accepted |
+
 ## What is still deliberately simple
 - Sinag pickups and projectiles are individual nodes (not pooled). Fine for now; see the "if it fails" list in `docs/PERFORMANCE.md`.
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, placeholder audio, mostly grey-box art.
 
 ## Known limits (honest status)
-- All 43 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 44 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

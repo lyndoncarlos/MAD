@@ -407,6 +407,8 @@ func _play_intro() -> void:
 	var pan: Vector2 = middle - hero.position if members.size() == 1 else Vector2.ZERO
 	intro.setup(encounter.title, BOSS_LINES[encounter.id], hero.get_node_or_null(^"Camera2D") as Camera2D, pan)
 	intro.finished.connect(func() -> void:
+		if _game_over:
+			return  # the hero died under the name card; the results screen owns the pause
 		_menu_open = false
 		get_tree().paused = false
 		_try_open_level_up.call_deferred()
@@ -672,6 +674,8 @@ func _awakening_bonuses() -> Dictionary:
 
 
 func _on_option_chosen(option: Dictionary) -> void:
+	if _game_over:
+		return
 	var kind: String = option["kind"]
 	var id := StringName(option["id"])
 	var new_level: int = option["level"]
@@ -793,6 +797,7 @@ func _on_hero_died() -> void:
 	if _game_over:
 		return
 	_game_over = true
+	_level_up_menu.visible = false  # it may have opened on the same frame
 	Sfx.play(&"sting_death")
 	var cause: String = str(hero.last_damage_source)
 	if cause.is_empty():
@@ -830,6 +835,7 @@ func _on_run_won() -> void:
 	if _game_over:
 		return
 	_game_over = true
+	_level_up_menu.visible = false
 	Sfx.play(&"sting_win")
 	var essence: Dictionary = _pay_out(true)
 	RunLogger.end_run("victory", run_state.level, run_state.kills, {
@@ -939,7 +945,7 @@ func _show_hero_select() -> void:
 			"id": str(id),
 			"title": data.display_name,
 			"subtitle": "%s - %s" % [data.regional_title, weapon.display_name],
-			"description": "%s\nHP %d  Speed %d" % [data.trait_description, data.max_hp, data.move_speed],
+			"description": "%s\n%s" % [data.trait_description, Awakenings.hero_stats_text(data, _awakening_bonuses())],
 		})
 	var menu := LevelUpMenu.new()
 	add_child(menu)

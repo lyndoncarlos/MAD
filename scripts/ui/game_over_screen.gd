@@ -64,11 +64,7 @@ func present(summary: Dictionary) -> void:
 	_accent.text = Baybayin.WORDS[&"umaga" if won else &"dilim"]
 	_accent.add_theme_color_override(&"font_color", UiTheme.BRASS if won else UiTheme.BLOOD)
 	_dim.color = Color(0.04, 0.03, 0.12, 0.78) if won else Color(0.1, 0.0, 0.0, 0.75)
-	var total_seconds: int = int(summary["time"])
-	_summary.text = "Felled by: %s\nSurvived %02d:%02d   Level %d   Kills %d\nSeed %d" % [
-		summary["cause"], floori(total_seconds / 60.0), total_seconds % 60,
-		summary["level"], summary["kills"], summary["seed"],
-	]
+	_summary.text = summary_text(summary)
 	if summary.get("seal_fragments", 0) > 0:
 		_summary.text += "\nSeal Fragments %d" % summary["seal_fragments"]
 	var essence: Dictionary = summary.get("essence", {})
@@ -78,6 +74,17 @@ func present(summary: Dictionary) -> void:
 			_summary.text += "\n%s  +%d" % [line[0], line[1]]
 		_summary.text += "\nTotal %d" % essence["balance"] if essence["saved"] else "\nTest run, not saved"
 	visible = true
+
+
+## The first lines of the results. A win has no killer, so it has no "Felled by".
+static func summary_text(summary: Dictionary) -> String:
+	var total_seconds: int = int(summary["time"])
+	var text: String = "Survived %02d:%02d   Level %d   Kills %d\nSeed %d" % [
+		floori(total_seconds / 60.0), total_seconds % 60, summary["level"], summary["kills"], summary["seed"],
+	]
+	if summary.get("won", false):
+		return text
+	return "Felled by: %s\n%s" % [summary["cause"], text]
 
 
 func _request(same_seed: bool) -> void:

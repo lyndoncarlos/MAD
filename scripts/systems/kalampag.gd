@@ -21,6 +21,8 @@ var uses: int = 0
 var beats_hit: int = 0
 
 var _armed: bool = false
+## A recharge arrived mid-rhythm: the cooldown that would follow is skipped.
+var _skip_cooldown: bool = false
 var _spoiled: bool = false
 
 
@@ -75,9 +77,11 @@ func beat_time(index: int) -> float:
 	return data.beat_interval * float(index)
 
 
-## Ends the cooldown at once. Does nothing while a rhythm is being played.
+## Ends the cooldown at once. During a rhythm, the rhythm plays out and ends ready.
 func recharge() -> void:
-	if state == State.COOLDOWN:
+	if state == State.ACTIVE:
+		_skip_cooldown = true
+	elif state == State.COOLDOWN:
 		state = State.READY
 		cooldown_left = 0.0
 
@@ -100,6 +104,7 @@ func _fire(hit: bool) -> Dictionary:
 	_armed = false
 	_spoiled = false
 	if next_beat >= data.beats():
-		state = State.COOLDOWN
-		cooldown_left = data.cooldown_seconds
+		state = State.READY if _skip_cooldown else State.COOLDOWN
+		cooldown_left = 0.0 if _skip_cooldown else data.cooldown_seconds
+		_skip_cooldown = false
 	return beat

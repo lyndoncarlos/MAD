@@ -52,6 +52,14 @@ static func bonuses(all: Array, levels: Dictionary) -> Dictionary:
 	return totals
 
 
+## "HP 116  Speed 206": a hero's stats as a run will start them. `totals` is from bonuses().
+static func hero_stats_text(hero: HeroData, totals: Dictionary) -> String:
+	return "HP %d  Speed %d" % [
+		roundi(hero.max_hp * (1.0 + float(totals.get(&"max_hp_mult", 0.0)))),
+		roundi(hero.move_speed * (1.0 + float(totals.get(&"move_speed_mult", 0.0)))),
+	]
+
+
 ## Testing aid: "vitality:5,lucky_talisman" -> {"spirit_vitality": 5, "lucky_talisman": 1}.
 ## A name matches a full id or its last word.
 static func parse_levels(spec: String, all: Array) -> Dictionary:
