@@ -57,6 +57,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_store` | Sari-sari Store card text and states, buying through the screen, refunds only after confirming, both saved |
 | `test_hub` | which screen opens on launch, retry, going home and with `--hero=`; Records values; Back from Records and hero select |
 | `test_sprites` | sprite sets load for the heroes, enemies and weapons that have pixel art |
+| `test_kalampag` | rhythm windows, mashing, cooldown, push/slow/damage per beat, boss immunity, clearing enemy shots |
 | `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
@@ -120,6 +121,7 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Sari-sari Store (KAN-86) | **done**: opened from the Bahay Kubo; buy Spirit Awakening levels with Anito Essence, free refund of everything. Playtested and accepted |
 | Bahay Kubo hub (KAN-88) | **done**: the game opens at the house, which leads to hero select, the Sari-sari Store and Records; N on the results screen goes back to it. Playtested and accepted |
 | Art pipeline (KAN-94) | **done**: PixelLab sprites for the three heroes, the Tiyanak and several weapons and effects, loaded through `SpriteSet`. Playtested and accepted |
+| Kalampag panic button (KAN-90) | **done**: Space or gamepad A strikes a three-beat gong that pushes enemies back and gets stronger when pressed in rhythm, on a 45 s cooldown. Placeholder sound until KAN-95. Playtested and accepted |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -131,7 +133,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 37 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 38 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

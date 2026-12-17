@@ -70,7 +70,19 @@ static func validate(entries: Array) -> Array[String]:
 			_check_essence(resource, path, problems)
 		elif resource is AwakeningData:
 			_check_awakening(resource, path, problems)
+		elif resource is KalampagData:
+			_check_kalampag(resource, path, problems)
 	return problems
+
+
+static func _check_kalampag(data: KalampagData, path: String, problems: Array[String]) -> void:
+	if data.cooldown_seconds <= 0.0 or data.beat_interval <= 0.0 or data.slow_seconds < 0.0:
+		problems.append("%s: cooldown_seconds and beat_interval must be > 0, slow_seconds >= 0" % path)
+	if data.hit_window <= 0.0 or data.hit_window >= data.beat_interval * 0.5:
+		problems.append("%s: hit_window must be > 0 and under half of beat_interval" % path)
+	var arrays: Array = [data.hit_radius, data.hit_push, data.hit_damage, data.hit_slow, data.miss_radius, data.miss_push]
+	if data.beats() < 1 or arrays.any(func(a: PackedFloat32Array) -> bool: return a.size() != data.beats()):
+		problems.append("%s: every per-beat array needs one entry per beat" % path)
 
 
 static func _check_awakening(data: AwakeningData, path: String, problems: Array[String]) -> void:
@@ -109,6 +121,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is EssenceData
 		&"awakenings":
 			return data is AwakeningData
+		&"kalampag":
+			return data is KalampagData
 	return false
 
 

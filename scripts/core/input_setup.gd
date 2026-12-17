@@ -20,6 +20,14 @@ const STICK_ACTIONS := {
 
 
 static func ensure_actions() -> void:
+	if not InputMap.has_action(&"kalampag"):
+		InputMap.add_action(&"kalampag")
+		var space := InputEventKey.new()
+		space.physical_keycode = KEY_SPACE
+		InputMap.action_add_event(&"kalampag", space)
+		var pad := InputEventJoypadButton.new()
+		pad.button_index = JOY_BUTTON_A
+		InputMap.action_add_event(&"kalampag", pad)
 	for action in MOVE_ACTIONS:
 		if InputMap.has_action(action):
 			continue

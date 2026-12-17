@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="KalampagData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/kalampag_data.gd" id="1_kalampag"]
+
+[resource]
+script = ExtResource("1_kalampag")
+cooldown_seconds = 45.0
+beat_interval = 0.6
+hit_window = 0.15
+hit_radius = PackedFloat32Array(220, 280, 360)
+hit_push = PackedFloat32Array(450, 520, 600)
+hit_damage = PackedFloat32Array(0, 0, 60)
+hit_slow = PackedFloat32Array(1, 0.5, 0.5)
+slow_seconds = 2.0
+miss_radius = PackedFloat32Array(220, 220, 280)
+miss_push = PackedFloat32Array(450, 450, 520)
+id = &"kalampag_default"
+display_name = "Kalampag"
+schema_version = 1
+source = ""
+notes = "Starting numbers (KAN-90). Gangsa are Cordilleran instruments: include in the cultural review."

@@ -63,6 +63,8 @@ var encounter: BossEncounter
 ## The ring holding the current fight, else null.
 var arena: BossArena
 var seal_fragments: int = 0
+## The panic button (KAN-90).
+var kalampag: KalampagCaster
 
 var _planner: SpawnPlanner
 var _spawn_curve: SpawnCurveData
@@ -136,6 +138,9 @@ func _ready() -> void:
 	hero.start_trait(run_state)
 	_grant_weapon(hero_data.starting_weapon_id, 1)
 	_baseline_dps = maxf(1.0, run_state.estimated_dps())
+	kalampag = KalampagCaster.new()
+	kalampag.setup(DataRegistry.get_data(&"kalampag", &"kalampag_default") as KalampagData, hero, enemies)
+	add_child(kalampag)
 
 	_build_ui()
 	hero.damaged.connect(_on_hero_damaged)
@@ -730,6 +735,7 @@ func _on_hero_died() -> void:
 		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
 		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
+		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
@@ -759,6 +765,7 @@ func _on_run_won() -> void:
 		"manananggal": _boss_outcomes.get(CHAPTER_BOSS_ID, ""),
 		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
+		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
