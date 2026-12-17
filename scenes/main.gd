@@ -7,6 +7,7 @@ extends Node2D
 ## Jump ahead (testing): godot --path . -- --start-minute=19.9
 ## Try weapons (testing):  godot --path . -- --weapons=kampilan:8,bamboo_spear:4  (id or id:level)
 ## Pick a hero (skips the select screen): godot --path . -- --hero=datu_kidlat
+## Try the Nuno's mound (testing): godot --path . -- --mound
 ## Try passives (testing): godot --path . -- --passives=passive_salakot:5,passive_banig
 ## The world root must stay at the origin (projectiles use world coordinates).
 
@@ -65,6 +66,8 @@ var arena: BossArena
 var seal_fragments: int = 0
 ## The panic button (KAN-90).
 var kalampag: KalampagCaster
+## The Nuno's mound (KAN-91).
+var mound: BlessingMound
 
 var _planner: SpawnPlanner
 var _spawn_curve: SpawnCurveData
@@ -143,6 +146,10 @@ func _ready() -> void:
 	kalampag = KalampagCaster.new()
 	kalampag.setup(DataRegistry.get_data(&"kalampag", &"kalampag_default") as KalampagData, hero, enemies)
 	add_child(kalampag)
+	mound = BlessingMound.new()
+	mound.setup(self, DataRegistry.get_data(&"blessings", &"nuno_mound") as BlessingData)
+	add_child(mound)
+	move_child(mound, 1)  # above the ground, under everything in play
 	var audio := RunAudio.new()
 	audio.setup(self)
 	add_child(audio)
@@ -158,6 +165,9 @@ func _ready() -> void:
 			_grant_test_passives(arg.trim_prefix("--passives="))  # testing aid
 		elif arg.begins_with("--fragments="):
 			seal_fragments = arg.trim_prefix("--fragments=").to_int()  # testing aid
+		elif arg == "--mound":
+			mound.place_now.call_deferred()  # testing aid
+	mound.rules.skip_before(run_time)
 
 
 func is_over() -> bool:
@@ -481,6 +491,10 @@ func _on_boss_slain() -> void:
 	_try_open_level_up.call_deferred()
 
 
+func show_banner(text: String, seconds: float) -> void:
+	_show_banner(text, seconds)
+
+
 func _show_banner(text: String, seconds: float) -> void:
 	_banner_text = text
 	_banner_left = seconds
@@ -757,6 +771,7 @@ func _on_hero_died() -> void:
 		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
 		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
+		"mounds": mound.rules.log_counts(),
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
@@ -788,6 +803,7 @@ func _on_run_won() -> void:
 		"boss_fights": _boss_fight_log(),
 		"seal_fragments": seal_fragments,
 		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
+		"mounds": mound.rules.log_counts(),
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})

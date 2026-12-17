@@ -23,6 +23,8 @@ var max_hp_mult: float = 1.0
 ## Multipliers from passives, set by the run controller.
 var speed_mult: float = 1.0
 var pickup_mult: float = 1.0
+## Below 1 while the Nuno's curse lasts.
+var curse_mult: float = 1.0
 ## Share of incoming damage actually taken (Salakot lowers it; clamped to MIN_DAMAGE_TAKEN_MULT).
 var damage_taken_mult: float = 1.0
 ## HP restored per second (Banig).
@@ -170,7 +172,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var input_dir: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	var speed: float = (data.move_speed if data != null else 180.0) * speed_mult
+	var speed: float = (data.move_speed if data != null else 180.0) * speed_mult * curse_mult
 	if is_shadow_stepping():
 		speed *= data.trait_speed_mult
 	velocity = input_dir * speed

@@ -75,6 +75,13 @@ func beat_time(index: int) -> float:
 	return data.beat_interval * float(index)
 
 
+## Ends the cooldown at once. Does nothing while a rhythm is being played.
+func recharge() -> void:
+	if state == State.COOLDOWN:
+		state = State.READY
+		cooldown_left = 0.0
+
+
 ## 0 right after use, 1 when ready.
 func charge() -> float:
 	match state:

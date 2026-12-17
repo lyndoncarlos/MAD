@@ -169,8 +169,14 @@ func _process(_delta: float) -> void:
 	_moon_bar.modulate = Color(1.0, 0.2, 0.2) if director.is_blood_moon() else Color(0.7, 0.3, 0.4)
 	_banner_label.text = _world.banner()
 	_build_label.text = state.build_summary()
-	_markers.show_for(_world.enemies.thieves(), _lower_half_spot())
+	_markers.show_for(_world.enemies.thieves(), _lower_half_spot() + _mound_spot())
 	_show_boss(_world.encounter)
+
+
+func _mound_spot() -> Array:
+	if not _world.mound.is_waiting():
+		return []
+	return [[_world.mound.get_global_transform_with_canvas().origin, "Nuno", Color(0.85, 0.65, 0.4)]]
 
 
 ## The hidden lower half, once the chapter boss has split and come back.

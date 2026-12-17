@@ -73,9 +73,28 @@ static func validate(entries: Array) -> Array[String]:
 		elif resource is SfxData:
 			if resource.min_gap < 0.0 or resource.max_voices < 1 or resource.pitch_jitter < 0.0 or resource.pitch_jitter >= 1.0 or not resource.bus in [&"SFX", &"Music"]:
 				problems.append("%s: min_gap >= 0, max_voices >= 1, pitch_jitter in 0..1, bus SFX or Music" % path)
+		elif resource is BlessingData:
+			_check_blessing(resource, path, ids, problems)
 		elif resource is KalampagData:
 			_check_kalampag(resource, path, problems)
 	return problems
+
+
+static func _check_blessing(data: BlessingData, path: String, ids: Dictionary, problems: Array[String]) -> void:
+	for i in data.minutes.size():
+		if data.minutes[i] < 0.0 or (i > 0 and data.minutes[i] <= data.minutes[i - 1]):
+			problems.append("%s: minutes must be ascending and >= 0" % path)
+			break
+	if data.lifetime <= 0.0 or data.ask_seconds <= 0.0 or data.trample_radius <= 0.0 or data.ask_radius <= data.trample_radius:
+		problems.append("%s: lifetime and ask_seconds must be > 0, and ask_radius > trample_radius > 0" % path)
+	if data.min_distance <= data.ask_radius or data.max_distance < data.min_distance:
+		problems.append("%s: need ask_radius < min_distance <= max_distance" % path)
+	for share in [data.heal_share, data.passage_speed, data.curse_speed]:
+		if share <= 0.0 or share > 1.0:
+			problems.append("%s: heal_share, passage_speed and curse_speed must be in (0, 1]" % path)
+			break
+	if not _has_id(ids, &"enemies", data.curse_enemy_id):
+		problems.append("%s: curse_enemy_id '%s' not found in enemies" % [path, str(data.curse_enemy_id)])
 
 
 static func _check_kalampag(data: KalampagData, path: String, problems: Array[String]) -> void:
@@ -128,6 +147,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is KalampagData
 		&"audio":
 			return data is SfxData
+		&"blessings":
+			return data is BlessingData
 	return false
 
 

@@ -27,6 +27,8 @@ enum State { BURROWED, BURSTING, CHASING, WINDUP, SPRINTING, LEAPING }
 static var burrow_speed_mult: float = 1.0
 ## Seeded random streams for ability timing (set by the run scene; abilities stay off without it).
 static var combat_rng: RunRng = null
+## Slows every regular enemy at once (the Nuno's safe passage). Set each tick by the run.
+static var world_speed_mult: float = 1.0
 
 var data: EnemyData
 var hero: Hero
@@ -215,7 +217,8 @@ func apply_slow(factor: float, seconds: float) -> void:
 
 ## Current movement multiplier from slows (1.0 when not slowed).
 func speed_mult() -> float:
-	return _slow_factor if _slow_left > 0.0 else 1.0
+	var own: float = _slow_factor if _slow_left > 0.0 else 1.0
+	return own if self is BossEnemy else minf(own, world_speed_mult)
 
 
 func take_damage(amount: float) -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BlessingData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/blessing_data.gd" id="1_blessing"]
+
+[resource]
+script = ExtResource("1_blessing")
+id = &"nuno_mound"
+display_name = "Nuno sa Punso"
+schema_version = 1
+source = "Tagalog folklore"
+notes = "Ask permission (tabi-tabi po) for a blessing; step on the mound and be cursed. Needs cultural review before release."

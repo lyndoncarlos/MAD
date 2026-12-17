@@ -19,6 +19,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute("res://audio/music")
 	_sfx()
 	_music()
+	_sfx_blessings()  # after the music, so adding these does not change its noise
 	quit()
 
 
@@ -104,6 +105,11 @@ func _sfx() -> void:
 	_begin(0.55); _notes([988, 1319, 1760], 0.08, 0.35, 0.25, 12); _sfx_out("ui_buy")
 	_begin(2.6); _notes([392, 494, 587, 784], 0.28, 1.6, 0.3, 1.8); _sfx_out("sting_win")
 	_begin(2.6); _notes([330, 294, 262, 196], 0.38, 1.4, 0.33, 2.0); _sfx_out("sting_death")
+
+
+func _sfx_blessings() -> void:
+	_begin(1.3); _notes([587, 740, 880, 1175], 0.15, 0.8, 0.28, 3.5); _sfx_out("blessing")
+	_begin(1.3); _tone(0, 1.3, 196, 0.4, 2.2, 98, 0.03); _tone(0, 1.3, 207, 0.3, 2.2, 104, 0.03); _noise(0, 1.3, 0.12, 3, 0.9); _sfx_out("curse")
 
 
 func _layer_out(layer: String) -> void:

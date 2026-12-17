@@ -5,7 +5,7 @@ extends Node
 const PROFILE_PATH := "user://save/profile.json"
 const TEST_PROFILE_PATH := "user://save_test/profile.json"
 ## Runs started with any of these are not real runs.
-const TESTING_FLAGS: Array[String] = ["--start-minute=", "--weapons=", "--passives=", "--fragments=", "--awakening="]
+const TESTING_FLAGS: Array[String] = ["--start-minute=", "--weapons=", "--passives=", "--fragments=", "--awakening=", "--mound"]
 
 var data: SaveData = SaveData.new()
 ## False for test runs: progress is kept in memory only.
