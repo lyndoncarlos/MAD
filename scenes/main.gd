@@ -841,6 +841,19 @@ func _show_hero_select() -> void:
 		var best: int = int(saved.best_time)
 		title += "\nRuns %d   Wins %d   Best %02d:%02d   Essence %d" % [saved.runs, saved.wins, floori(best / 60.0), best % 60, saved.essence]
 	menu.present(options, 0, title, maxi(HERO_ORDER.find(saved.last_hero), 0))
+	menu.set_extra("Sari-sari Store (%d Essence)" % saved.essence)
+	menu.extra_requested.connect(_open_store.bind(menu))
+
+
+func _open_store(menu: LevelUpMenu) -> void:
+	menu.visible = false
+	var upgrades: Array = []
+	for id in _sorted_ids(&"awakenings"):
+		upgrades.append(DataRegistry.get_data(&"awakenings", id))
+	var store := StoreScreen.new()
+	store.setup(SaveService, upgrades)
+	store.closed.connect(func() -> void: get_tree().reload_current_scene.call_deferred())
+	add_child(store)
 
 
 ## Seed priority: a queued restart request, then "--seed=N" on the command line, else random.

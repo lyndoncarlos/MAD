@@ -23,6 +23,25 @@ static func buy(save: SaveData, data: AwakeningData) -> bool:
 	return true
 
 
+## Essence paid for the levels owned, at current prices.
+static func spent(save: SaveData, all: Array) -> int:
+	var total := 0
+	for item in all:
+		var data := item as AwakeningData
+		for level in level_of(save, data):
+			total += data.prices[level]
+	return total
+
+
+## Returns everything spent to the balance and resets those upgrades. Gives the amount returned.
+static func refund_all(save: SaveData, all: Array) -> int:
+	var total: int = spent(save, all)
+	save.essence += total
+	for item in all:
+		save.awakenings.erase(str((item as AwakeningData).id))
+	return total
+
+
 ## stat -> total bonus. `levels` maps awakening id (String) -> owned level.
 static func bonuses(all: Array, levels: Dictionary) -> Dictionary:
 	var totals: Dictionary = {}

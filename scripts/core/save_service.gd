@@ -71,6 +71,17 @@ func buy_awakening(upgrade: AwakeningData) -> bool:
 	return true
 
 
+## Refunds every upgrade and saves. A refund that cannot be written is undone.
+func refund_awakenings(upgrades: Array) -> bool:
+	var before: Dictionary = data.to_dict()
+	if Awakenings.refund_all(data, upgrades) == 0:
+		return false
+	if enabled and not save():
+		data = SaveData.from_dict(before)
+		return false
+	return true
+
+
 func set_last_hero(hero_id: StringName) -> void:
 	data.last_hero = hero_id
 	save()

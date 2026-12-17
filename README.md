@@ -54,6 +54,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_boss_scaling` | boss HP follows build DPS to a power, within 0.25x to 6x, without changing the shared data |
 | `test_save_data` | profile round trip, migrations from older versions, corrupt file falls back to the backup, newer saves are not overwritten, test runs do not save |
 | `test_awakenings` | Spirit Awakening prices and caps, buying and saving, v2 migration, HP/speed/pickup bonuses, rerolls only where offered |
+| `test_store` | Sari-sari Store card text and states, buying through the screen, refunds only after confirming, both saved |
 | `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
@@ -113,7 +114,8 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Boss tuning pass (KAN-82) | **done**: boss HP scales with build DPS as (DPS / reference)^power within 0.25x to 6x (power 1.4, 1.6 for the sisters); base HP White Lady 3300, sisters 3 x 2000, Mother Manananggal 8000; regen is halved during boss fights, her fight has 120% of normal mobs (others 50%), and mobs keep spawning while the clock holds at 20:00, salting takes 4 s, drains slowly when you step away and makes her more aggressive; the run log records each fight; `--fragments=N` for testing; `scripts/tools/boss_sim.gd` simulates fights (`-- --builds=weak,max --minutes=10`). Playtested and accepted |
 | Save and load (KAN-87) | **done**: runs, wins, best time, kills and last hero are kept in `user://save/profile.json`. Runs with `--start-minute`, `--weapons`, `--passives` or `--fragments` do not save; `--save-test` uses a throwaway profile. Playtested and accepted |
 | Anito Essence (KAN-84) | **done**: a finished run pays for time, kills and resolved bosses (rates in `data/rewards/essence_default.tres`); breakdown on the results screen, total on hero select. Playtested and accepted |
-| Spirit Awakening, Tier 1 (KAN-85) | **done**: Vitality, Agility, Awareness and Lucky Talisman (level-up rerolls), effects and prices in `data/awakenings/`. No shop until KAN-86; try them with `--awakening=vitality:5,talisman:3` (does not save). Playtested and accepted |
+| Spirit Awakening, Tier 1 (KAN-85) | **done**: Vitality, Agility, Awareness and Lucky Talisman (level-up rerolls), effects and prices in `data/awakenings/`. Try them without buying with `--awakening=vitality:5,talisman:3` (does not save). Playtested and accepted |
+| Sari-sari Store (KAN-86) | **done**: opened with B or the button on hero select; buy Spirit Awakening levels with Anito Essence, free refund of everything. Playtested and accepted |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -125,7 +127,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 34 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 35 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

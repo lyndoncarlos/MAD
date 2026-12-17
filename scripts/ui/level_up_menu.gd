@@ -4,11 +4,13 @@ extends CanvasLayer
 
 signal option_chosen(option: Dictionary)
 signal reroll_requested
+signal extra_requested
 
 var _options: Array[Dictionary] = []
 var _title: Label
 var _row: HBoxContainer
 var _reroll: Button
+var _extra: Button
 
 
 func _init() -> void:
@@ -47,6 +49,13 @@ func _ready() -> void:
 	_reroll.pressed.connect(_request_reroll)
 	column.add_child(_reroll)
 
+	_extra = Button.new()
+	_extra.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_extra.custom_minimum_size = Vector2(300, 48)
+	_extra.visible = false
+	_extra.pressed.connect(func() -> void: extra_requested.emit())
+	column.add_child(_extra)
+
 
 func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0, rerolls: int = 0) -> void:
 	_options = options
@@ -67,6 +76,12 @@ func present(options: Array[Dictionary], new_level: int, title_override: String 
 	visible = true
 	if is_inside_tree():
 		(_row.get_child(focus_index) as Button).call_deferred("grab_focus")
+
+
+## Shows one more button under the choices, also on the B key (hero select uses it for the store).
+func set_extra(text: String) -> void:
+	_extra.text = "[B] %s" % text
+	_extra.visible = true
 
 
 func _choose(index: int) -> void:
@@ -95,6 +110,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			index = 1
 		KEY_3:
 			index = 2
+		KEY_B:
+			if _extra.visible:
+				extra_requested.emit()
+				get_viewport().set_input_as_handled()
+				return
 		KEY_R:
 			if _reroll.visible:
 				_request_reroll()
