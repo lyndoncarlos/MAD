@@ -71,7 +71,10 @@ func _build() -> void:
 	column.add_theme_constant_override(&"separation", 24)
 	center.add_child(column)
 
-	column.add_child(_label("Sari-sari Store", 32))
+	column.add_child(Baybayin.label(&"sari_sari", 26))
+	var title: Label = _label("Sari-sari Store", 32)
+	title.theme_type_variation = UiTheme.TITLE
+	column.add_child(title)
 	_balance = _label("", 24)
 	column.add_child(_balance)
 

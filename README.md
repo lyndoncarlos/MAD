@@ -62,6 +62,7 @@ godot --headless --script res://tests/run_tests.gd
 | `test_blessings` | when the Nuno's mound appears, asking, trampling, sinking, the blessings' helpers, bosses immune to safe passage |
 | `test_balance` | Balance states and thresholds, choices that move the meter, pacifying on the killing blow, faster spirits in Unrest, only Tiyanak and Sigbin |
 | `test_calm` | Insenso's Calm: pacify chances with and without smoke, strongest bonus wins, wearing off, no Unrest speed-up while calm, only pacifiable enemies |
+| `test_ui_style` | UI theme styles, the Baybayin font covers every string, readable build names, HUD numbers behind F3 |
 | `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
@@ -130,6 +131,7 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Tabi-tabi Po (KAN-91) | **done**: a Nuno sa Punso mound appears at 2:30, 6:00, 11:30 and 15:30; stand still beside it for a blessing (heal, Sinag and Kalampag, or slower enemies), step on it and be cursed. Numbers in `data/blessings/`; `--mound` puts one next to you (does not save). Pinading trees wait for a Cordillera map. Needs cultural review before release. Playtested and accepted |
 | Balance meter (KAN-92) | **done**: blessings and sparing mini-bosses raise it, trampling and banishing lower it. Unrest (under 35) makes Tiyanak and Sigbin 15% faster; in Peace (65+) 25% of them are pacified instead of killed, 40% from 85, for double Sinag and no Blood Moon progress. Numbers in `data/balance/`; `--balance=N` for testing (does not save). Needs cultural review before release. Playtested and accepted |
 | Insenso Calm (KAN-93) | **done**: smoke makes Tiyanak and Sigbin Calm for 3 s, which adds 25 points to their pacify chance (40 for Usok ng Ninuno, capped at 90%) and cancels the Unrest speed-up. Playtested and accepted |
+| UI and Baybayin styling (KAN-96) | **done**: illustrated Bahay Kubo screen, one button frame across all menus, Baybayin accents next to headings (strings in `scripts/ui/baybayin.gd`, Noto Sans Tagalog under the OFL), readable build list, tuning numbers behind F3. Baybayin spellings need review before release. Playtested and accepted |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -141,7 +143,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, placeholder audio, mostly grey-box art.
 
 ## Known limits (honest status)
-- All 42 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 43 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

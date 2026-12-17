@@ -8,6 +8,7 @@ signal back_requested
 
 var _options: Array[Dictionary] = []
 var _title: Label
+var _accent: Label
 var _row: HBoxContainer
 var _reroll: Button
 var _back: Button
@@ -33,7 +34,11 @@ func _ready() -> void:
 	column.add_theme_constant_override(&"separation", 24)
 	center.add_child(column)
 
+	_accent = Baybayin.label(&"sinag", 30)
+	column.add_child(_accent)
+
 	_title = Label.new()
+	_title.theme_type_variation = UiTheme.TITLE
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override(&"font_size", 32)
 	column.add_child(_title)
@@ -61,6 +66,7 @@ func _ready() -> void:
 func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0, rerolls: int = 0) -> void:
 	_options = options
 	_title.text = title_override if not title_override.is_empty() else "Level %d! Choose one" % new_level
+	_accent.visible = title_override.is_empty()  # only on an actual level-up
 	for child in _row.get_children():
 		_row.remove_child(child)
 		child.queue_free()

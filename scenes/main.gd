@@ -98,6 +98,7 @@ var _banner_left: float = 0.0
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
+	UiTheme.install()
 	var route: Dictionary = _resolve_screen()
 	if route["screen"] != ScreenRouter.Screen.RUN and Sfx.service != null:
 		Sfx.service.set_music(MusicDirector.Mode.MENU)

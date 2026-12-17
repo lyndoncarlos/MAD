@@ -6,6 +6,8 @@ signal restart_requested(same_seed: bool)
 
 var _summary: Label
 var _title: Label
+var _accent: Label
+var _dim: ColorRect
 
 
 func _init() -> void:
@@ -15,10 +17,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var dim := ColorRect.new()
-	dim.color = Color(0.1, 0.0, 0.0, 0.75)
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim = ColorRect.new()
+	add_child(_dim)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var center := CenterContainer.new()
 	add_child(center)
@@ -27,6 +28,9 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 20)
 	center.add_child(column)
+
+	_accent = Baybayin.label(&"dilim", 34)
+	column.add_child(_accent)
 
 	_title = Label.new()
 	_title.text = "The night takes you"
@@ -54,7 +58,12 @@ func _ready() -> void:
 
 ## summary keys: title (String, optional), cause (String), time (float seconds), level (int), kills (int), seed (int).
 func present(summary: Dictionary) -> void:
+	var won: bool = summary.get("won", false)
 	_title.text = summary.get("title", "The night takes you")
+	_title.theme_type_variation = UiTheme.TITLE if won else UiTheme.DANGER
+	_accent.text = Baybayin.WORDS[&"umaga" if won else &"dilim"]
+	_accent.add_theme_color_override(&"font_color", UiTheme.BRASS if won else UiTheme.BLOOD)
+	_dim.color = Color(0.04, 0.03, 0.12, 0.78) if won else Color(0.1, 0.0, 0.0, 0.75)
 	var total_seconds: int = int(summary["time"])
 	_summary.text = "Felled by: %s\nSurvived %02d:%02d   Level %d   Kills %d\nSeed %d" % [
 		summary["cause"], floori(total_seconds / 60.0), total_seconds % 60,

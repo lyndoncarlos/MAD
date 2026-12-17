@@ -37,6 +37,8 @@ func setup(title: String, line: String, camera: Camera2D, pan: Vector2) -> void:
 		label.text = entry[0]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override(&"font_size", entry[1])
+		if entry[1] == 44:
+			label.theme_type_variation = UiTheme.DANGER
 		card.add_child(label)
 
 

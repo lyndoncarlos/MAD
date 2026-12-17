@@ -143,8 +143,9 @@ func stat_total(stat: StringName) -> float:
 func build_summary() -> String:
 	var lines: PackedStringArray = []
 	for id in _weapons:
-		lines.append("%s Lv%d" % [id, _weapons[id]])
+		var weapon: WeaponData = _weapon_data.get(id)
+		lines.append("%s %d" % [weapon.display_name if weapon != null else str(id).capitalize(), _weapons[id]])
 	for id in _passives:
-		lines.append("%s Lv%d" % [id, _passives[id]["level"]])
+		lines.append("%s %d" % [(_passives[id]["data"] as UpgradeData).display_name, _passives[id]["level"]])
 	return "
 ".join(lines)

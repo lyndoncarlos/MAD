@@ -1,7 +1,18 @@
 class_name HubScreen
 extends CanvasLayer
 ## The Bahay Kubo (KAN-88): the home screen between runs. Emits what the player picked;
-## main.gd does the routing. The house is a grey-box drawing until real art exists.
+## main.gd does the routing. The picture has the title, panel and button frames painted in;
+## this lays the live text and buttons over it, in the picture's own pixel coordinates.
+
+const ART_SIZE := Vector2(1536, 1024)
+const MENU_ART := "res://assets/ui/hub_menu.png"
+const PANEL_ART := "res://assets/ui/hub_panel.png"
+## Where the five button frames are painted.
+const BUTTON_TOPS: Array[float] = [475.0, 552.0, 627.0, 701.0, 774.0]
+const BUTTON_LEFT := 943.0
+const BUTTON_SIZE := Vector2(408, 60)
+## The empty inside of the panel, for Records and Settings.
+const PANEL_INSIDE := Rect2(936, 410, 420, 430)
 
 signal enter_night
 signal open_store
@@ -9,7 +20,7 @@ signal quit_requested
 ## A volume slider or the mute box was changed.
 signal audio_changed(music: float, sfx: float, muted: bool)
 
-var _menu: VBoxContainer
+var _menu: Control
 var _records: VBoxContainer
 var _first: Button
 var _records_back: Button
@@ -18,51 +29,77 @@ var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _mute: CheckButton
 var _save: SaveData
+var _art: TextureRect
+var _stage: Control
 
 
 func setup(save: SaveData, hero_names: Dictionary) -> void:
 	layer = 20
 	_save = save
-	var art := Control.new()
-	art.draw.connect(_draw_house.bind(art))
-	add_child(art)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.03, 0.02, 0.06)
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.anchor_left = 0.45
+	_stage = Control.new()
+	_stage.size = ART_SIZE
+	add_child(_stage)
+	_art = TextureRect.new()
+	_art.texture = load(MENU_ART)
+	_art.size = ART_SIZE
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(_art)
 
-	var stack := VBoxContainer.new()
-	center.add_child(stack)
+	_menu = Control.new()
+	_stage.add_child(_menu)
+	var essence: Label = _label("%d Anito Essence" % save.essence, 28)
+	essence.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	essence.position = Vector2(1058, 415)
+	_menu.add_child(essence)
+	var entries: Array = [
+		["[1] Enter the night", func() -> void: enter_night.emit()],
+		["[2] Sari-sari Store", func() -> void: open_store.emit()],
+		["[3] Records", show_records],
+		["[4] Settings", show_settings],
+		["[5] Quit", func() -> void: quit_requested.emit()],
+	]
+	for i in entries.size():
+		var button: Button = _button(_menu, entries[i][0], entries[i][1])
+		button.position = Vector2(BUTTON_LEFT, BUTTON_TOPS[i])
+		button.size = BUTTON_SIZE
+		for state in [&"normal", &"pressed", &"disabled"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		button.add_theme_stylebox_override(&"hover", _glow(0.35))
+		button.add_theme_stylebox_override(&"focus", _glow(1.0))
+		if i == 0:
+			_first = button
 
-	_menu = _column(stack)
-	_menu.add_child(_label("Bahay Kubo", 44))
-	_menu.add_child(_label("%d Anito Essence" % save.essence, 24))
-	_first = _button(_menu, "[1] Enter the night", func() -> void: enter_night.emit())
-	_button(_menu, "[2] Sari-sari Store", func() -> void: open_store.emit())
-	_button(_menu, "[3] Records", show_records)
-	_button(_menu, "[4] Settings", show_settings)
-	_button(_menu, "[5] Quit", func() -> void: quit_requested.emit())
-
-	_settings = _column(stack)
-	_settings.visible = false
-	_settings.add_child(_label("Settings", 36))
+	_settings = _column()
+	_settings.add_child(_title("Settings"))
 	_music_slider = _slider("Music", save.music_volume)
 	_sfx_slider = _slider("Sound effects", save.sfx_volume)
 	_mute = CheckButton.new()
 	_mute.text = "Mute all  [M]"
+	_mute.add_theme_font_size_override(&"font_size", 25)
 	_mute.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_mute.button_pressed = save.muted
 	_mute.toggled.connect(func(_on: bool) -> void: _emit_audio())
 	_settings.add_child(_mute)
-	_button(_settings, "[Esc] Back", show_menu)
+	_back_button(_settings)
 
-	_records = _column(stack)
-	_records.visible = false
-	_records.add_child(_label("Records", 36))
-	_records.add_child(_label(records_text(save, hero_names), 22))
-	_records_back = _button(_records, "[Esc] Back", show_menu)
+	_records = _column()
+	_records.add_child(_title("Records"))
+	_records.add_child(_label(records_text(save, hero_names), 23))
+	_records_back = _back_button(_records)
+
+
+## Scales the picture to fit the window, centred.
+func _fit() -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var factor: float = minf(view.x / ART_SIZE.x, view.y / ART_SIZE.y)
+	_stage.scale = Vector2.ONE * factor
+	_stage.position = (view - ART_SIZE * factor) / 2.0
+
 
 
 static func records_text(save: SaveData, hero_names: Dictionary) -> String:
@@ -80,6 +117,7 @@ static func records_text(save: SaveData, hero_names: Dictionary) -> String:
 func show_records() -> void:
 	_menu.visible = false
 	_records.visible = true
+	_art.texture = load(PANEL_ART)
 	_focus(_records_back)
 
 
@@ -88,12 +126,13 @@ func show_settings() -> void:
 	_mute.set_pressed_no_signal(_save.muted)
 	_menu.visible = false
 	_settings.visible = true
+	_art.texture = load(PANEL_ART)
 	if is_inside_tree():
 		_music_slider.call_deferred("grab_focus")
 
 
 func _slider(text: String, value: float) -> HSlider:
-	_settings.add_child(_label(text, 20))
+	_settings.add_child(_label(text, 25))
 	var slider := HSlider.new()
 	slider.max_value = 1.0
 	slider.step = 0.05
@@ -116,10 +155,13 @@ func show_menu() -> void:
 	_settings.visible = false
 	_records.visible = false
 	_menu.visible = true
+	_art.texture = load(MENU_ART)
 	_focus(_first)
 
 
 func _ready() -> void:
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 	_focus(_first)
 
 
@@ -128,11 +170,45 @@ func _focus(button: Button) -> void:
 		button.call_deferred("grab_focus")
 
 
-func _column(parent: Node) -> VBoxContainer:
+func _column() -> VBoxContainer:
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 16)
-	parent.add_child(column)
+	column.add_theme_constant_override(&"separation", 14)
+	column.position = PANEL_INSIDE.position
+	column.size = PANEL_INSIDE.size
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.visible = false
+	_stage.add_child(column)
 	return column
+
+
+func _title(text: String) -> Label:
+	var label: Label = _label(text, 38)
+	label.theme_type_variation = UiTheme.TITLE
+	return label
+
+
+func _back_button(column: VBoxContainer) -> Button:
+	var button: Button = _button(column, "[Esc] Back", show_menu)
+	button.custom_minimum_size = Vector2(300, 58)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.add_theme_stylebox_override(&"normal", UiTheme.frame(Color.WHITE, true))
+	button.add_theme_stylebox_override(&"hover", UiTheme.frame(Color(1.3, 1.25, 1.35), true))
+	button.add_theme_stylebox_override(&"pressed", UiTheme.frame(Color(0.75, 0.72, 0.8), true))
+	button.add_theme_stylebox_override(&"focus", _glow(1.0))
+	return button
+
+
+## The gold frame that marks the chosen button.
+func _glow(strength: float) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.draw_center = false
+	box.border_color = Color(UiTheme.BRASS_BRIGHT, strength)
+	box.set_border_width_all(4)
+	box.set_corner_radius_all(10)
+	box.set_expand_margin_all(4)
+	box.shadow_color = Color(UiTheme.BRASS_BRIGHT, 0.3 * strength)
+	box.shadow_size = 10
+	return box
 
 
 func _label(text: String, font_size: int) -> Label:
@@ -146,41 +222,28 @@ func _label(text: String, font_size: int) -> Label:
 func _button(parent: Node, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(300, 52)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override(&"font_size", 28)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
 
 
-func _draw_house(art: Control) -> void:
-	var size: Vector2 = art.size
-	var at := Vector2(size.x * 0.26, size.y * 0.78)  # middle of the ground line
-	var s: float = size.y / 720.0
-	art.draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.035, 0.07))
-	art.draw_circle(Vector2(size.x * 0.10, size.y * 0.18), 54.0 * s, Color(0.9, 0.88, 0.75))
-	art.draw_rect(Rect2(0.0, at.y, size.x, size.y - at.y), Color(0.06, 0.08, 0.07))
-	var wood := Color(0.30, 0.24, 0.17)
-	for x in [-150.0, -50.0, 50.0, 150.0]:  # stilts
-		art.draw_rect(Rect2(at + Vector2(x - 8.0, -110.0) * s, Vector2(16.0, 110.0) * s), wood)
-	art.draw_rect(Rect2(at + Vector2(-175.0, -300.0) * s, Vector2(350.0, 195.0) * s), Color(0.42, 0.35, 0.23))
-	art.draw_colored_polygon(PackedVector2Array([
-		at + Vector2(-235.0, -285.0) * s, at + Vector2(0.0, -480.0) * s, at + Vector2(235.0, -285.0) * s,
-	]), Color(0.24, 0.20, 0.12))
-	art.draw_rect(Rect2(at + Vector2(-40.0, -250.0) * s, Vector2(80.0, 145.0) * s), Color(0.95, 0.68, 0.28))
-	art.draw_rect(Rect2(at + Vector2(90.0, -245.0) * s, Vector2(60.0, 55.0) * s), Color(0.95, 0.68, 0.28))
-	for x in [-34.0, 34.0]:  # ladder
-		art.draw_line(at + Vector2(x, -105.0) * s, at + Vector2(x * 1.4, 0.0) * s, wood, 6.0 * s)
-	for i in 4:
-		var y: float = -85.0 + i * 25.0
-		art.draw_line(at + Vector2(-42.0, y) * s, at + Vector2(42.0, y) * s, wood, 5.0 * s)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	var letter := event as InputEventKey
+	var z_or_x: Key = letter.keycode if letter != null and letter.pressed and not letter.echo else KEY_NONE
+	if z_or_x == KEY_Z:
+		var focused := get_viewport().gui_get_focus_owner() as BaseButton
+		if focused != null:
+			get_viewport().set_input_as_handled()
+			if focused.toggle_mode:
+				focused.button_pressed = not focused.button_pressed
+			else:
+				focused.pressed.emit()
+		return
 	if _records.visible or _settings.visible:
-		if event.is_action_pressed(&"ui_cancel"):
+		if event.is_action_pressed(&"ui_cancel") or z_or_x == KEY_X:
 			get_viewport().set_input_as_handled()
 			show_menu()
 		return

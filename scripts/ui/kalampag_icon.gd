@@ -29,4 +29,5 @@ func _draw() -> void:
 		text = "%ds" % ceili(kalampag.cooldown_left)
 	var font: Font = ThemeDB.fallback_font
 	draw_string(font, Vector2(0.0, center.y + RADIUS + 26.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15)
-	draw_string(font, Vector2(0.0, center.y - RADIUS - 14.0), "Kalampag", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14)
+	draw_string(font, Vector2(0.0, center.y - RADIUS - 12.0), "Kalampag", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UiTheme.BONE)
+	draw_string(Baybayin.font(), Vector2(0.0, center.y - RADIUS - 31.0), Baybayin.WORDS[&"kalampag"], HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, UiTheme.BRASS)

@@ -3,6 +3,9 @@ extends CanvasLayer
 ## In-run display: XP bar, level, timer, HP bar, kills, seed and FPS.
 ## Built in code so M1 needs no hand-edited UI scenes (real UI art comes in M6).
 
+## F3 shows the tuning numbers. Kept between runs.
+static var show_debug: bool = false
+
 var _world: RunWorld
 var _xp_bar: ProgressBar
 var _hp_bar: ProgressBar
@@ -37,7 +40,7 @@ func _ready() -> void:
 	_xp_bar.min_value = 0.0
 	_xp_bar.max_value = 1.0
 	_xp_bar.custom_minimum_size = Vector2(0, 14)
-	_xp_bar.modulate = Color(0.45, 0.85, 1.0)
+	_xp_bar.modulate = UiTheme.TEAL
 	add_child(_xp_bar)
 	_xp_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_xp_bar.offset_bottom = 14.0
@@ -61,7 +64,7 @@ func _ready() -> void:
 	_hp_bar.show_percentage = false
 	_hp_bar.custom_minimum_size = Vector2(220, 16)
 	_hp_bar.position = Vector2(12, 48)
-	_hp_bar.modulate = Color(1.0, 0.4, 0.4)
+	_hp_bar.modulate = UiTheme.BLOOD
 	add_child(_hp_bar)
 
 	_regen_label = Label.new()
@@ -141,6 +144,12 @@ func _ready() -> void:
 	add_child(_build_label)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	var key_event := event as InputEventKey
+	if key_event != null and key_event.pressed and not key_event.echo and key_event.keycode == KEY_F3:
+		show_debug = not show_debug
+
+
 func setup(world: RunWorld) -> void:
 	_world = world
 	_kalampag_icon.kalampag = world.kalampag.kalampag
@@ -161,10 +170,8 @@ func _process(_delta: float) -> void:
 	_hp_bar.value = hero.current_hp
 	_regen_label.visible = hero.hp_regen > 0.0
 	_regen_label.text = "+%.1f HP/s" % (hero.hp_regen * hero.regen_mult)
-	_info_label.text = "Kills: %d   Alive: %d   Pressure: x%.2f   Seed: %d   FPS: %d" % [
-		state.kills, _world.enemies.alive_count(), _world.pressure,
-		RngService.current_seed, Engine.get_frames_per_second()
-	]
+	_info_label.text = UiTheme.info_text(state.kills, _world.enemies.alive_count(), _world.pressure,
+		RngService.current_seed, Engine.get_frames_per_second(), show_debug)
 
 	var director: RunDirector = _world.director
 	_phase_label.text = "%s   (%s)" % [
@@ -236,8 +243,8 @@ func _build_boss_bars(count: int) -> void:
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Own styles: the default theme's fill and track look alike.
 		var track := StyleBoxFlat.new()
-		track.bg_color = Color(0.08, 0.05, 0.08, 0.9)
-		track.border_color = Color(0.9, 0.9, 1.0)
+		track.bg_color = UiTheme.INDIGO_DARK
+		track.border_color = UiTheme.BRASS
 		track.set_border_width_all(2)
 		var fill := track.duplicate() as StyleBoxFlat
 		bar.add_theme_stylebox_override(&"background", track)
