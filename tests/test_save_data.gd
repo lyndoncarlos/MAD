@@ -41,7 +41,7 @@ func run() -> Array:
 		failures.append("Essence should add up and survive a save and reload")
 	var from_v1 := SaveData.from_dict({"version": 1, "stats": {"runs": 5, "wins": 1, "total_kills": 800}, "last_hero": "tala"})
 	if from_v1.essence != 0 or from_v1.runs != 5 or from_v1.total_kills != 800 or from_v1.last_hero != &"tala":
-		failures.append("a v1 save should migrate to v2 with its stats intact and no Essence")
+		failures.append("a v1 save should migrate with its stats intact and no Essence")
 
 	var partial := SaveData.from_dict({"version": 1, "stats": {"runs": 4, "wins": "nonsense"}})
 	if partial.runs != 4 or partial.wins != 0 or partial.last_hero != &"":

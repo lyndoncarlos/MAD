@@ -5,10 +5,12 @@ extends RefCounted
 ## To change the format: raise VERSION, add a step to _migrations() that turns the previous
 ## version's dictionary into the new one, and add a test with an old file.
 
-const VERSION := 2
+const VERSION := 3
 
 ## Anito Essence held (KAN-84).
 var essence: int = 0
+## Owned Spirit Awakening levels: upgrade id -> level (KAN-85).
+var awakenings: Dictionary = {}
 var runs: int = 0
 var wins: int = 0
 var best_time: float = 0.0
@@ -39,6 +41,7 @@ func to_dict() -> Dictionary:
 		},
 		"last_hero": str(last_hero),
 		"essence": essence,
+		"awakenings": awakenings.duplicate(),
 	}
 
 
@@ -56,6 +59,9 @@ static func from_dict(raw: Dictionary) -> SaveData:
 	var data := SaveData.new()
 	var stats: Dictionary = _dict(current, "stats")
 	data.essence = int(_number(current, "essence"))
+	var owned: Dictionary = _dict(current, "awakenings")
+	for id in owned:
+		data.awakenings[str(id)] = maxi(int(_number(owned, id)), 0)
 	data.runs = int(_number(stats, "runs"))
 	data.wins = int(_number(stats, "wins"))
 	data.best_time = _number(stats, "best_time")
@@ -72,7 +78,7 @@ static func from_dict(raw: Dictionary) -> SaveData:
 
 ## Step i turns version i into version i + 1.
 static func _migrations() -> Array[Callable]:
-	return [_v0_to_v1, _v1_to_v2]
+	return [_v0_to_v1, _v1_to_v2, _v2_to_v3]
 
 
 ## v0 (unversioned) kept the counters at the top level.
@@ -89,6 +95,14 @@ static func _v1_to_v2(old: Dictionary) -> Dictionary:
 	var upgraded: Dictionary = old.duplicate(true)
 	upgraded["version"] = 2
 	upgraded["essence"] = 0
+	return upgraded
+
+
+## v3 added Spirit Awakening levels; older profiles own none.
+static func _v2_to_v3(old: Dictionary) -> Dictionary:
+	var upgraded: Dictionary = old.duplicate(true)
+	upgraded["version"] = 3
+	upgraded["awakenings"] = {}
 	return upgraded
 
 

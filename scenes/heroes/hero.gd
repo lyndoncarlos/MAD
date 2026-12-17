@@ -18,6 +18,8 @@ const REGEN_COLOR := Color(0.45, 1.0, 0.5)
 
 var data: HeroData
 var current_hp: float = 100.0
+## From Spirit Vitality. The shared HeroData is never changed.
+var max_hp_mult: float = 1.0
 ## Multipliers from passives, set by the run controller.
 var speed_mult: float = 1.0
 var pickup_mult: float = 1.0
@@ -47,8 +49,12 @@ var _step_cooldown: float = 0.0
 ## Call before adding the hero to the tree.
 func setup(hero_data: HeroData) -> void:
 	data = hero_data
-	current_hp = data.max_hp
+	current_hp = max_hp()
 	queue_redraw()
+
+
+func max_hp() -> float:
+	return data.max_hp * max_hp_mult
 
 
 func _ready() -> void:
@@ -103,7 +109,7 @@ func tick_regen(delta: float) -> void:
 func heal(amount: float) -> void:
 	if _dead:
 		return
-	current_hp = minf(data.max_hp, current_hp + amount)
+	current_hp = minf(max_hp(), current_hp + amount)
 
 
 ## Adds a weapon, or sets its level if the hero already has it.

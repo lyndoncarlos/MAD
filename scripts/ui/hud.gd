@@ -140,7 +140,7 @@ func _process(_delta: float) -> void:
 	_level_label.text = "LV %d" % state.level
 	var total_seconds: int = int(_world.run_time)
 	_timer_label.text = "%02d:%02d" % [floori(total_seconds / 60.0), total_seconds % 60]
-	_hp_bar.max_value = hero.data.max_hp
+	_hp_bar.max_value = hero.max_hp()
 	_hp_bar.value = hero.current_hp
 	_regen_label.visible = hero.hp_regen > 0.0
 	_regen_label.text = "+%.1f HP/s" % (hero.hp_regen * hero.regen_mult)

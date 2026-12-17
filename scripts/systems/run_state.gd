@@ -14,6 +14,8 @@ var kills: int = 0
 ## Level-ups earned but not yet chosen (several can queue up from one big pickup).
 var pending_level_ups: int = 0
 var curve: LevelCurveData
+## stat -> bonus that applies without owning any passive (Spirit Awakening).
+var base_stats: Dictionary = {}
 
 var _weapons: Dictionary = {}   # id -> level
 var _weapon_data: Dictionary = {}  # id -> WeaponData (only for weapons added via set_weapon)
@@ -128,7 +130,7 @@ func stat_mult(stat: StringName) -> float:
 
 ## Plain sum of (value_per_level * level) over owned passives, for flat stats like &"hp_regen".
 func stat_total(stat: StringName) -> float:
-	var total := 0.0
+	var total: float = base_stats.get(stat, 0.0)
 	for id in _passives:
 		var entry: Dictionary = _passives[id]
 		var upgrade: UpgradeData = entry["data"]

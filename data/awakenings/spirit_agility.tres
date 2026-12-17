@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AwakeningData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/awakening_data.gd" id="1_awakening"]
+
+[resource]
+script = ExtResource("1_awakening")
+stat = &"move_speed_mult"
+value_per_level = 0.03
+prices = Array[int]([75, 150, 250, 400, 625])
+id = &"spirit_agility"
+display_name = "Spirit Agility"
+schema_version = 1
+source = ""
+notes = "Tier 1 (KAN-85)."

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AwakeningData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/awakening_data.gd" id="1_awakening"]
+
+[resource]
+script = ExtResource("1_awakening")
+stat = &"rerolls"
+value_per_level = 1.0
+prices = Array[int]([300, 600, 1100])
+id = &"lucky_talisman"
+display_name = "Lucky Talisman"
+schema_version = 1
+source = ""
+notes = "Tier 1 (KAN-85)."

@@ -74,6 +74,7 @@ var _passive_pool: Array = []
 var _menu_open: bool = false
 var _game_over: bool = false
 var _chests_pending: int = 0
+var _rerolls_left: int = 0  # Lucky Talisman
 var _boss_choice_pending: bool = false
 var _boss_outcomes: Dictionary = {}  # encounter id -> "enraged", "banished" or "spared"
 var _choice_delay: float = 0.0
@@ -112,7 +113,12 @@ func _ready() -> void:
 	enemies = EnemyManager.new()
 	add_child(enemies)  # before the hero, so enemies move first each frame
 	hero = HERO_SCENE.instantiate() as Hero
+	var awakening: Dictionary = _awakening_bonuses()
+	run_state.base_stats = awakening
+	_rerolls_left = roundi(awakening.get(&"rerolls", 0.0))
+	hero.max_hp_mult = 1.0 + float(awakening.get(&"max_hp_mult", 0.0))
 	hero.setup(hero_data)
+	_apply_passive_stats()
 	hero.enemies = enemies
 	add_child(hero)
 	enemies.setup(hero)
@@ -426,7 +432,7 @@ func _resolve_boss(spare: bool) -> void:
 		_on_run_won.call_deferred()  # after the menu has closed
 		return
 	seal_fragments += 1
-	hero.heal(hero.data.max_hp)
+	hero.heal(hero.max_hp())
 	var members: Array[BossEnemy] = encounter.living()
 	enemies.clear_around(hero.global_position, members[0].boss_data().spare_clear_radius)
 	for member in members:
@@ -553,7 +559,33 @@ func _try_open_level_up() -> void:
 	if from_chest:
 		_level_up_menu.present(options, run_state.level, "Chest reward! Choose one")
 	else:
-		_level_up_menu.present(options, run_state.level - run_state.pending_level_ups)
+		_present_level_up(options)
+
+
+func _present_level_up(options: Array[Dictionary]) -> void:
+	_level_up_menu.present(options, run_state.level - run_state.pending_level_ups, "", 0, _rerolls_left)
+
+
+## Only the level-up menu shows the button; chests and boss choices are presented without it.
+func _on_reroll_requested() -> void:
+	if _rerolls_left <= 0 or not _menu_open or _game_over:
+		return
+	_rerolls_left -= 1
+	_present_level_up(LevelUpPool.build_options(run_state, _weapon_pool, _passive_pool, RngService.rng(), 3))
+
+
+## Owned Spirit Awakening bonuses, read once at run start. "--awakening=vitality:5" replaces them
+## for testing; headless runs (benchmarks, simulations) get none unless the flag is given.
+func _awakening_bonuses() -> Dictionary:
+	var all: Array = []
+	for id in _sorted_ids(&"awakenings"):
+		all.append(DataRegistry.get_data(&"awakenings", id))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--awakening="):
+			return Awakenings.bonuses(all, Awakenings.parse_levels(arg.trim_prefix("--awakening="), all))
+	if DisplayServer.get_name() == "headless":
+		return {}
+	return Awakenings.bonuses(all, SaveService.data.awakenings)
 
 
 func _on_option_chosen(option: Dictionary) -> void:
@@ -765,6 +797,7 @@ func _build_ui() -> void:
 	_level_up_menu = LevelUpMenu.new()
 	add_child(_level_up_menu)
 	_level_up_menu.option_chosen.connect(_on_option_chosen)
+	_level_up_menu.reroll_requested.connect(_on_reroll_requested)
 
 	_game_over_screen = GameOverScreen.new()
 	add_child(_game_over_screen)

@@ -5,7 +5,7 @@ extends Node
 const PROFILE_PATH := "user://save/profile.json"
 const TEST_PROFILE_PATH := "user://save_test/profile.json"
 ## Runs started with any of these are not real runs.
-const TESTING_FLAGS: Array[String] = ["--start-minute=", "--weapons=", "--passives=", "--fragments="]
+const TESTING_FLAGS: Array[String] = ["--start-minute=", "--weapons=", "--passives=", "--fragments=", "--awakening="]
 
 var data: SaveData = SaveData.new()
 ## False for test runs: progress is kept in memory only.
@@ -58,6 +58,17 @@ func open(profile_path: String, can_save: bool) -> void:
 func record_run(hero_id: StringName, won: bool, seconds: float, kills: int, earned: int = 0) -> void:
 	data.record_run(hero_id, won, seconds, kills, earned)
 	save()
+
+
+## Buys the next level of an upgrade and saves. A purchase that cannot be written is undone.
+func buy_awakening(upgrade: AwakeningData) -> bool:
+	var before: Dictionary = data.to_dict()
+	if not Awakenings.buy(data, upgrade):
+		return false
+	if enabled and not save():
+		data = SaveData.from_dict(before)
+		return false
+	return true
 
 
 func set_last_hero(hero_id: StringName) -> void:

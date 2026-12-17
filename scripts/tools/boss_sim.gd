@@ -58,7 +58,7 @@ func _fight(minute: float, build: String) -> void:
 			break
 		world._menu_open = true  # no level-ups or choices: the build stays fixed
 		paused = false
-		world.hero.current_hp = world.hero.data.max_hp
+		world.hero.current_hp = world.hero.max_hp()
 		var away: Vector2 = world.hero.position - targets[0].position
 		var spot: Vector2 = targets[0].position + away.normalized().rotated(0.35) * ORBIT_DISTANCE
 		world.hero.position = world.hero.position.move_toward(spot, world.hero.data.move_speed / 60.0)

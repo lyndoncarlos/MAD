@@ -3,10 +3,12 @@ extends CanvasLayer
 ## Pauses the game and offers three choices. Press 1/2/3, click, or use the gamepad.
 
 signal option_chosen(option: Dictionary)
+signal reroll_requested
 
 var _options: Array[Dictionary] = []
 var _title: Label
 var _row: HBoxContainer
+var _reroll: Button
 
 
 func _init() -> void:
@@ -38,8 +40,15 @@ func _ready() -> void:
 	_row.add_theme_constant_override(&"separation", 16)
 	column.add_child(_row)
 
+	_reroll = Button.new()
+	_reroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_reroll.custom_minimum_size = Vector2(220, 44)
+	_reroll.visible = false
+	_reroll.pressed.connect(_request_reroll)
+	column.add_child(_reroll)
 
-func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0) -> void:
+
+func present(options: Array[Dictionary], new_level: int, title_override: String = "", focus_index: int = 0, rerolls: int = 0) -> void:
 	_options = options
 	_title.text = title_override if not title_override.is_empty() else "Level %d! Choose one" % new_level
 	for child in _row.get_children():
@@ -53,8 +62,11 @@ func present(options: Array[Dictionary], new_level: int, title_override: String 
 		button.text = "[%d] %s\n%s\n%s" % [i + 1, option["title"], option["subtitle"], option["description"]]
 		button.pressed.connect(_choose.bind(i))
 		_row.add_child(button)
+	_reroll.visible = rerolls > 0
+	_reroll.text = "[R] Reroll (%d left)" % rerolls
 	visible = true
-	(_row.get_child(focus_index) as Button).call_deferred("grab_focus")
+	if is_inside_tree():
+		(_row.get_child(focus_index) as Button).call_deferred("grab_focus")
 
 
 func _choose(index: int) -> void:
@@ -62,6 +74,11 @@ func _choose(index: int) -> void:
 		return
 	visible = false
 	option_chosen.emit(_options[index])
+
+
+func _request_reroll() -> void:
+	if visible and _reroll.visible:
+		reroll_requested.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -78,6 +95,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			index = 1
 		KEY_3:
 			index = 2
+		KEY_R:
+			if _reroll.visible:
+				_request_reroll()
+				get_viewport().set_input_as_handled()
+				return
 	if index >= 0:
 		_choose(index)
 		get_viewport().set_input_as_handled()

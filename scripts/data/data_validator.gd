@@ -68,7 +68,18 @@ static func validate(entries: Array) -> Array[String]:
 			_check_level_curve(resource, path, problems)
 		elif resource is EssenceData:
 			_check_essence(resource, path, problems)
+		elif resource is AwakeningData:
+			_check_awakening(resource, path, problems)
 	return problems
+
+
+static func _check_awakening(data: AwakeningData, path: String, problems: Array[String]) -> void:
+	if not data.stat in AwakeningData.STATS:
+		problems.append("%s: unknown stat '%s' (see AwakeningData.STATS)" % [path, str(data.stat)])
+	if data.value_per_level <= 0.0:
+		problems.append("%s: value_per_level must be > 0" % path)
+	if data.prices.is_empty() or data.prices.any(func(p: int) -> bool: return p <= 0):
+		problems.append("%s: prices needs one price > 0 per level" % path)
 
 
 static func _check_essence(data: EssenceData, path: String, problems: Array[String]) -> void:
@@ -96,6 +107,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is LevelCurveData
 		&"rewards":
 			return data is EssenceData
+		&"awakenings":
+			return data is AwakeningData
 	return false
 
 
