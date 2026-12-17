@@ -75,6 +75,8 @@ static func validate(entries: Array) -> Array[String]:
 				problems.append("%s: min_gap >= 0, max_voices >= 1, pitch_jitter in 0..1, bus SFX or Music" % path)
 		elif resource is BlessingData:
 			_check_blessing(resource, path, ids, problems)
+		elif resource is BalanceData:
+			_check_balance(resource, path, problems)
 		elif resource is KalampagData:
 			_check_kalampag(resource, path, problems)
 	return problems
@@ -95,6 +97,17 @@ static func _check_blessing(data: BlessingData, path: String, ids: Dictionary, p
 			break
 	if not _has_id(ids, &"enemies", data.curse_enemy_id):
 		problems.append("%s: curse_enemy_id '%s' not found in enemies" % [path, str(data.curse_enemy_id)])
+
+
+static func _check_balance(data: BalanceData, path: String, problems: Array[String]) -> void:
+	if not (0 < data.unrest_below and data.unrest_below < data.peace_from and data.peace_from < data.deep_peace_from and data.deep_peace_from <= 100):
+		problems.append("%s: need 0 < unrest_below < peace_from < deep_peace_from <= 100" % path)
+	if data.start < 0 or data.start > 100 or data.unrest_speed <= 0.0 or data.pacified_sinag_mult < 0.0:
+		problems.append("%s: start in 0..100, unrest_speed > 0, pacified_sinag_mult >= 0" % path)
+	for chance in [data.pacify_chance, data.deep_pacify_chance]:
+		if chance < 0.0 or chance > 1.0:
+			problems.append("%s: pacify chances must be in 0..1" % path)
+			break
 
 
 static func _check_kalampag(data: KalampagData, path: String, problems: Array[String]) -> void:
@@ -149,6 +162,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is SfxData
 		&"blessings":
 			return data is BlessingData
+		&"balance":
+			return data is BalanceData
 	return false
 
 

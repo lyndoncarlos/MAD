@@ -8,6 +8,7 @@ extends Node2D
 ## Try weapons (testing):  godot --path . -- --weapons=kampilan:8,bamboo_spear:4  (id or id:level)
 ## Pick a hero (skips the select screen): godot --path . -- --hero=datu_kidlat
 ## Try the Nuno's mound (testing): godot --path . -- --mound
+## Set the Balance meter (testing): godot --path . -- --balance=90
 ## Try passives (testing): godot --path . -- --passives=passive_salakot:5,passive_banig
 ## The world root must stay at the origin (projectiles use world coordinates).
 
@@ -68,6 +69,9 @@ var seal_fragments: int = 0
 var kalampag: KalampagCaster
 ## The Nuno's mound (KAN-91).
 var mound: BlessingMound
+## How the player has treated the spirits this run (KAN-92).
+var balance: Balance
+var _queued_banner: String = ""
 
 var _planner: SpawnPlanner
 var _spawn_curve: SpawnCurveData
@@ -150,6 +154,12 @@ func _ready() -> void:
 	mound.setup(self, DataRegistry.get_data(&"blessings", &"nuno_mound") as BlessingData)
 	add_child(mound)
 	move_child(mound, 1)  # above the ground, under everything in play
+	mound.answered.connect(_on_mound_answered)
+	balance = Balance.new(DataRegistry.get_data(&"balance", &"balance_default") as BalanceData)
+	var run_balance: Balance = balance
+	Enemy.pacify_check = func() -> bool:
+		var chance: float = run_balance.pacify_chance()
+		return chance > 0.0 and RngService.next_float(&"balance") < chance
 	var audio := RunAudio.new()
 	audio.setup(self)
 	add_child(audio)
@@ -165,6 +175,8 @@ func _ready() -> void:
 			_grant_test_passives(arg.trim_prefix("--passives="))  # testing aid
 		elif arg.begins_with("--fragments="):
 			seal_fragments = arg.trim_prefix("--fragments=").to_int()  # testing aid
+		elif arg.begins_with("--balance="):
+			balance.value = clampi(arg.trim_prefix("--balance=").to_int(), 0, 100)  # testing aid
 		elif arg == "--mound":
 			mound.place_now.call_deferred()  # testing aid
 	mound.rules.skip_before(run_time)
@@ -200,6 +212,7 @@ func _physics_process(delta: float) -> void:
 	enemies.spawn_hp_mult = _spawn_curve.enemy_hp_mult(run_time / 60.0, run_state.evolution_count())
 	enemies.spawn_damage_mult = _spawn_curve.enemy_damage_mult(run_time / 60.0)
 	Enemy.burrow_speed_mult = director.burrow_speed_mult(run_time)
+	Enemy.unrest_speed_mult = balance.speed_mult()
 	for order in _planner.plan(delta, RunDirector.spawn_time(run_time), alive, pressure):
 		_spawn_order(order)
 	_let_thieves_steal()
@@ -216,6 +229,9 @@ func _physics_process(delta: float) -> void:
 			_try_open_level_up.call_deferred()
 	if _banner_left > 0.0:
 		_banner_left -= delta
+	elif _queued_banner != "":
+		_show_banner(_queued_banner, 3.0)
+		_queued_banner = ""
 
 
 # ---------------------------------------------------------------- spawning
@@ -454,6 +470,8 @@ func _present_boss_choice() -> void:
 ## chests come only when all are defeated.
 func _resolve_boss(spare: bool) -> void:
 	_boss_outcomes[encounter.id] = "spared" if spare else "enraged"
+	if encounter.id != CHAPTER_BOSS_ID:
+		_change_balance(balance.data.spare if spare else balance.data.banish)
 	RunLogger.record_build_choice(&"boss", StringName("%s_%s" % [encounter.id, "spared" if spare else "banished"]), 1)
 	if not spare:
 		encounter.enrage()
@@ -491,6 +509,19 @@ func _on_boss_slain() -> void:
 	_try_open_level_up.call_deferred()
 
 
+func _on_mound_answered(outcome: BlessingRules.Outcome) -> void:
+	var blessed: bool = outcome == BlessingRules.Outcome.BLESSED
+	_change_balance(balance.data.blessing if blessed else balance.data.trample)
+
+
+## A new state is announced once whatever the banner is saying now has been read.
+func _change_balance(points: int) -> void:
+	var before: Balance.State = balance.state()
+	balance.change(points)
+	if balance.state() != before:
+		_queued_banner = Balance.announcement(balance.state())
+
+
 func show_banner(text: String, seconds: float) -> void:
 	_show_banner(text, seconds)
 
@@ -518,13 +549,19 @@ func _on_enemy_escaped(enemy: Enemy) -> void:
 
 
 func _on_enemy_died(enemy: Enemy) -> void:
-	run_state.kills += 1
-	if director.add_kills(1):
+	run_state.kills += 1  # a pacified spirit still counts towards Anito Essence
+	if enemy.pacified:
+		balance.pacified += 1
+		var spirit := PacifiedSpirit.new()
+		spirit.setup(enemy)
+		add_child(spirit)
+	elif director.add_kills(1):
 		_show_banner("BLOOD MOON! Faster hordes, double Sinag", 3.0)
 	if enemy is BossEnemy:
 		return  # the encounter's reward replaces the usual drops
 	var pickup := SinagPickup.new()
-	pickup.value = enemy.data.xp_value * director.xp_mult() + enemy.stolen_xp
+	var sinag_mult: float = balance.data.pacified_sinag_mult if enemy.pacified else 1.0
+	pickup.value = enemy.data.xp_value * director.xp_mult() * sinag_mult + enemy.stolen_xp
 	pickup.hero = hero
 	# Drop scatter uses the LOOT stream so it never disturbs the spawn sequence.
 	pickup.position = enemy.position + Vector2(
@@ -772,6 +809,7 @@ func _on_hero_died() -> void:
 		"seal_fragments": seal_fragments,
 		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
 		"mounds": mound.rules.log_counts(),
+		"balance": {"final": balance.value, "pacified": balance.pacified},
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})
@@ -804,6 +842,7 @@ func _on_run_won() -> void:
 		"seal_fragments": seal_fragments,
 		"kalampag": {"uses": kalampag.kalampag.uses, "beats_hit": kalampag.kalampag.beats_hit},
 		"mounds": mound.rules.log_counts(),
+		"balance": {"final": balance.value, "pacified": balance.pacified},
 		"estimated_dps": snappedf(run_state.estimated_dps(), 0.1),
 		"baseline_dps": snappedf(_baseline_dps, 0.1),
 	})

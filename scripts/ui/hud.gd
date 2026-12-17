@@ -17,6 +17,7 @@ var _banner_label: Label
 var _build_label: Label
 var _boss_label: Label
 var _kalampag_icon: KalampagIcon
+var _balance_bar: BalanceBar
 var _boss_box: HBoxContainer
 ## One segment per boss in the fight.
 var _boss_bars: Array[ProgressBar] = []
@@ -69,8 +70,12 @@ func _ready() -> void:
 	add_child(_regen_label)
 
 	_info_label = Label.new()
-	_info_label.position = Vector2(12, 70)
+	_info_label.position = Vector2(12, 92)
 	add_child(_info_label)
+
+	_balance_bar = BalanceBar.new()
+	_balance_bar.position = Vector2(12, 70)
+	add_child(_balance_bar)
 
 
 	_phase_label = Label.new()
@@ -132,13 +137,14 @@ func _ready() -> void:
 	_kalampag_icon.offset_bottom = -10.0
 
 	_build_label = Label.new()
-	_build_label.position = Vector2(12, 100)
+	_build_label.position = Vector2(12, 122)
 	add_child(_build_label)
 
 
 func setup(world: RunWorld) -> void:
 	_world = world
 	_kalampag_icon.kalampag = world.kalampag.kalampag
+	_balance_bar.balance = world.balance
 
 
 func _process(_delta: float) -> void:

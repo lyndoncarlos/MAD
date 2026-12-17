@@ -6,7 +6,7 @@ extends Control
 
 const EDGE_MARGIN := 36.0
 ## The top-left area the HUD already uses.
-const HUD_CORNER := Rect2(0, 0, 500, 150)
+const HUD_CORNER := Rect2(0, 0, 500, 172)
 const COLOR := Color(1.0, 0.9, 0.2)
 const LOWER_HALF_COLOR := Color(1.0, 0.45, 0.7)
 

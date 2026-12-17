@@ -8,6 +8,7 @@ max_hp = 70.0
 move_speed = 80.0
 contact_damage = 7.0
 xp_value = 5.0
+pacifiable = true
 radius = 13.0
 body_color = Color(0.45, 0.3, 0.2, 1)
 leap_windup_seconds = 0.5

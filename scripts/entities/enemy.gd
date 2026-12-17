@@ -29,11 +29,17 @@ static var burrow_speed_mult: float = 1.0
 static var combat_rng: RunRng = null
 ## Slows every regular enemy at once (the Nuno's safe passage). Set each tick by the run.
 static var world_speed_mult: float = 1.0
+## Speed of pacifiable enemies (faster while the Balance is in unrest). Set each tick by the run.
+static var unrest_speed_mult: float = 1.0
+## Asked on a pacifiable enemy's killing blow: true means it leaves in peace. Set by the run.
+static var pacify_check: Callable = Callable()
 
 var data: EnemyData
 var hero: Hero
 var hp: float = 1.0
 var is_dying: bool = false
+## It left in peace instead of being killed (KAN-92).
+var pacified: bool = false
 ## Unique per spawn (not per node, because nodes are reused). Safe to use as a lookup key.
 var serial: int = 0
 
@@ -80,6 +86,7 @@ func reset(enemy_data: EnemyData, target: Hero) -> void:
 	_anim_direction = &"south"
 	hp = data.max_hp
 	is_dying = false
+	pacified = false
 	_state_time = 0.0
 	_flash_left = 0.0
 	_burst_direction = Vector2.RIGHT
@@ -218,7 +225,10 @@ func apply_slow(factor: float, seconds: float) -> void:
 ## Current movement multiplier from slows (1.0 when not slowed).
 func speed_mult() -> float:
 	var own: float = _slow_factor if _slow_left > 0.0 else 1.0
-	return own if self is BossEnemy else minf(own, world_speed_mult)
+	if self is BossEnemy:
+		return own
+	var haste: float = unrest_speed_mult if data != null and data.pacifiable else 1.0
+	return minf(own, world_speed_mult) * haste
 
 
 func take_damage(amount: float) -> void:
@@ -232,6 +242,7 @@ func take_damage(amount: float) -> void:
 	_flash_left = 0.08
 	queue_redraw()
 	if hp <= 0.0:
+		pacified = data.pacifiable and pacify_check.is_valid() and bool(pacify_check.call())
 		is_dying = true
 		visible = false
 		died.emit(self)

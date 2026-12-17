@@ -110,6 +110,7 @@ func _sfx() -> void:
 func _sfx_blessings() -> void:
 	_begin(1.3); _notes([587, 740, 880, 1175], 0.15, 0.8, 0.28, 3.5); _sfx_out("blessing")
 	_begin(1.3); _tone(0, 1.3, 196, 0.4, 2.2, 98, 0.03); _tone(0, 1.3, 207, 0.3, 2.2, 104, 0.03); _noise(0, 1.3, 0.12, 3, 0.9); _sfx_out("curse")
+	_begin(0.7); _notes([880, 1109, 1319], 0.09, 0.45, 0.22, 7); _sfx_out("pacify")
 
 
 func _layer_out(layer: String) -> void:

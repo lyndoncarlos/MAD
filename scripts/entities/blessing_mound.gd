@@ -1,5 +1,6 @@
 class_name BlessingMound
 extends Node2D
+signal answered(outcome: BlessingRules.Outcome)
 ## Puts the Nuno's mound into the run (KAN-91): places and draws it, and applies the blessing or
 ## the curse. Its parent must be the run, at the world origin. Pausable.
 
@@ -66,10 +67,12 @@ func _physics_process(delta: float) -> void:
 		BlessingRules.Outcome.BLESSED:
 			_fade_left = FADE_SECONDS
 			apply_blessing(BlessingRules.pick(RngService.next_float(RunRng.MISC)))
+			answered.emit(BlessingRules.Outcome.BLESSED)
 		BlessingRules.Outcome.TRAMPLED:
 			_fade_left = FADE_SECONDS
 			_broken = true
 			apply_curse()
+			answered.emit(BlessingRules.Outcome.TRAMPLED)
 		BlessingRules.Outcome.IGNORED:
 			_fade_left = FADE_SECONDS
 			_world.show_banner("The mound sinks back into the earth", 2.0)

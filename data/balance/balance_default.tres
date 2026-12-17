@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BalanceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/balance_data.gd" id="1_balance"]
+
+[resource]
+script = ExtResource("1_balance")
+id = &"balance_default"
+display_name = "Balance"
+schema_version = 1
+source = ""
+notes = "Choices with the spirits move the meter; high Balance pacifies Tiyanak and Sigbin. Framing needs cultural review before release."
