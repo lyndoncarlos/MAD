@@ -11,6 +11,7 @@ move_speed = 180.0
 pickup_radius = 60.0
 starting_weapon_id = &"spirit_staff"
 body_color = Color(0.95, 0.8, 0.3, 1)
+sprite_dir = "res://assets/sprites/tala"
 hero_trait = 1
 trait_description = "A summoned spirit follows her and shoots"
 trait_damage = 5.0

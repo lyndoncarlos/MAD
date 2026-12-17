@@ -43,5 +43,7 @@ func _launch(start: Vector2, direction: Vector2) -> Projectile:
 	shot.knockback = data.knockback
 	shot.length = data.shot_length
 	shot.color = data.color
+	if not data.sprite_path.is_empty():
+		shot.sprite = load(data.sprite_path)
 	hero.get_parent().add_child(shot)
 	return shot

@@ -7,7 +7,7 @@ extends WeaponBase
 ## With `chain_count` > 0 (Kampilan ng Kidlat), every enemy the blade hits arcs lightning to
 ## its nearest untouched neighbours; an enemy is struck by lightning at most once per attack.
 
-const SWING_SHOW_SECONDS := 0.15
+const SWING_SHOW_SECONDS := 0.22
 ## Order of extra swings, as turns from the forward direction.
 const SWING_TURNS: Array[float] = [0.0, PI, -PI / 2.0, PI / 2.0]
 
@@ -19,6 +19,7 @@ var _bolts: Array[Vector2] = []  # pairs of hero-relative points: lightning line
 ## Enemies struck by chain lightning in the most recent attack (for tests and logs).
 var last_chain_hits: int = 0
 var _show_left: float = 0.0
+var _blade: Texture2D  # held here: a texture loaded inside _draw is freed before it renders
 
 
 func _physics_process(delta: float) -> void:
@@ -153,16 +154,42 @@ func _draw() -> void:
 	tint.a = 0.45 * clampf(_show_left / SWING_SHOW_SECONDS, 0.0, 1.0)
 	var reach: float = current_reach()
 	var half_angle: float = deg_to_rad(data.arc_degrees) / 2.0
+	if _blade == null and not data.sprite_path.is_empty():
+		_blade = load(data.sprite_path)
 	for swing_dir in _shown:
+		if _blade != null:
+			_draw_blade(_blade, swing_dir, reach, half_angle)
+			continue
 		var points := PackedVector2Array([Vector2.ZERO])
 		var steps := 12
 		for i in steps + 1:
 			var t: float = -half_angle + 2.0 * half_angle * float(i) / float(steps)
 			points.append(swing_dir.rotated(t) * reach)
 		draw_colored_polygon(points, tint)
+	draw_set_transform(Vector2.ZERO)
 	var bolt: Color = Color(0.75, 0.9, 1.0, tint.a * 2.0)
 	for i in range(0, _bolts.size() - 1, 2):
 		var a: Vector2 = _bolts[i]
 		var b: Vector2 = _bolts[i + 1]
 		var mid: Vector2 = (a + b) / 2.0 + (b - a).orthogonal().normalized() * 6.0
 		draw_polyline(PackedVector2Array([a, mid, b]), bolt, 2.0)
+
+
+## The blade sweeps across the wedge with a slash trail behind it. Visual only: the hits
+## all land when the swing starts.
+func _draw_blade(blade: Texture2D, direction: Vector2, reach: float, half_angle: float) -> void:
+	var t: float = 1.0 - clampf(_show_left / SWING_SHOW_SECONDS, 0.0, 1.0)
+	var sweep: float = ease(minf(t / 0.75, 1.0), -2.0)
+	var fade: float = 1.0 - clampf((t - 0.75) / 0.25, 0.0, 1.0)
+	var start: float = direction.angle() - half_angle
+	var angle: float = start + 2.0 * half_angle * sweep
+	if angle - start > 0.05:
+		var color: Color = data.color
+		color.a = 0.55 * fade
+		draw_arc(Vector2.ZERO, reach * 0.82, start, angle, 20, color, reach * 0.16)
+		color.a = 0.25 * fade
+		draw_arc(Vector2.ZERO, reach * 0.64, start, angle, 20, color, reach * 0.22)
+	var size: Vector2 = blade.get_size() * (reach / blade.get_width())
+	draw_set_transform(Vector2.ZERO, angle)
+	draw_texture_rect(blade, Rect2(Vector2(reach * 0.08, -size.y * 0.5), size), false, Color(1, 1, 1, fade))
+	draw_set_transform(Vector2.ZERO)

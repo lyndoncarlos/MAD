@@ -11,6 +11,7 @@ move_speed = 170.0
 pickup_radius = 55.0
 starting_weapon_id = &"kampilan"
 body_color = Color(0.95, 0.55, 0.15, 1)
+sprite_dir = "res://assets/sprites/datu_kidlat"
 hero_trait = 2
 trait_description = "Lightning strikes nearby foes and jumps between them"
 trait_damage = 14.0

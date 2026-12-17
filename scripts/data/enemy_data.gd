@@ -16,6 +16,11 @@ const MAX_RADIUS := 40.0
 @export var pacifiable: bool = false
 @export var radius: float = 12.0
 @export var body_color: Color = Color.WHITE
+## Folder with this character's art (see SpriteSet). Empty = grey-box shape.
+@export_dir var sprite_dir: String = ""
+## Size and colour of the art. Visual only; the hitbox is `radius`.
+@export var sprite_scale: float = 1.0
+@export var sprite_tint: Color = Color.WHITE
 
 @export_group("Spawn")
 ## RING: appears off-screen and walks in. BURROW: telegraphs from the ground close to the hero.

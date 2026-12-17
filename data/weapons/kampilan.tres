@@ -21,6 +21,7 @@ status_effect = &""
 evolves_with_passive_id = &"passive_salakot"
 evolved_weapon_id = &"kampilan_ng_kidlat"
 id = &"kampilan"
+sprite_path = "res://assets/weapons/kampilan.png"
 display_name = "Kampilan"
 schema_version = 1
 source = "Moro and Visayan sword traditions (single-edged longsword)"

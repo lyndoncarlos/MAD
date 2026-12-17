@@ -12,6 +12,8 @@ enum Lineage { WARRIOR, BABAYLAN, HUNTER }
 @export var starting_weapon_id: StringName = &""
 ## Grey-box colour used until real art exists.
 @export var body_color: Color = Color.WHITE
+## Folder with this character's art (see SpriteSet). Empty = grey-box shape.
+@export_dir var sprite_dir: String = ""
 
 @export_group("Trait")
 ## What makes this hero different besides the numbers and starting weapon.

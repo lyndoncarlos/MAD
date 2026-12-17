@@ -58,5 +58,31 @@ func _prune_hits() -> void:
 func _draw() -> void:
 	if data == null:
 		return
-	for local_pos in _orb_positions:
-		draw_circle(local_pos, data.hit_radius, Color(0.95, 0.95, 1.0))
+	for i in _orb_positions.size():
+		_draw_powder(_orb_positions[i], i)
+
+
+## A loose ball of salt powder, with a tail trailing back along the orbit.
+func _draw_powder(at: Vector2, index: int) -> void:
+	var r: float = data.hit_radius
+	var orbit: float = at.length()
+	if orbit < 1.0:
+		return
+	var back: float = -signf(data.orbit_speed_deg)
+	var head: float = at.angle()
+	for k in range(16, 0, -1):
+		var t: float = float(k) / 16.0
+		var angle: float = head + back * t * r * 6.0 / orbit
+		var point: Vector2 = Vector2.RIGHT.rotated(angle) * orbit
+		draw_circle(point, r * 0.85 * (1.0 - t) + 1.0, Color(0.9, 0.94, 1.0, 0.34 * (1.0 - t)))
+		var scatter: float = sin(float(k) * 12.9 + float(index) * 4.1 + floor(_clock * 8.0)) * r * (0.4 + t)
+		var grain: Vector2 = point + point.normalized() * scatter
+		draw_rect(Rect2(grain - Vector2.ONE, Vector2(2, 2)), Color(1, 1, 1, 0.9 * (1.0 - t)))
+	draw_circle(at, r * 1.3, Color(0.85, 0.92, 1.0, 0.16))
+	draw_circle(at, r, Color(0.88, 0.92, 1.0, 0.6))
+	draw_circle(at, r * 0.62, Color(1, 1, 1, 0.95))
+	for g in 10:
+		var a: float = float(g) * 2.4 + _clock * 2.0 + float(index)
+		var d: float = r * (0.55 + 0.6 * fposmod(float(g) * 0.37, 1.0))
+		var p: Vector2 = at + Vector2.RIGHT.rotated(a) * d
+		draw_rect(Rect2(p - Vector2.ONE, Vector2(2, 2)), Color(1, 1, 1, 0.95))

@@ -37,6 +37,8 @@ enum Pattern { PROJECTILE, ORBIT, AURA, ARC, ZONE_TRAIL, THROWN, ZONE }
 @export var shot_length: float = 0.0
 ## Grey-box colour for shots and sweeps until real art exists.
 @export var color: Color = Color(0.65, 0.95, 1.0)
+## Art for the shot, blade or orbiting item (drawn pointing right). Empty = drawn in code.
+@export_file("*.png") var sprite_path: String = ""
 ## Fractional growth of `area` per level (0.1 = +10% radius per level after level 1).
 @export var area_per_level: float = 0.0
 ## AURA / ZONE / ZONE_TRAIL: seconds between damage ticks. Each tick hits everything inside.

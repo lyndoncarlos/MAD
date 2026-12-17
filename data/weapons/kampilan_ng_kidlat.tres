@@ -23,6 +23,7 @@ damage_per_level = 0.0
 status_effect = &""
 is_evolution = true
 id = &"kampilan_ng_kidlat"
+sprite_path = "res://assets/weapons/kampilan.png"
 display_name = "Kampilan ng Kidlat"
 schema_version = 1
 source = "Moro and Visayan sword traditions; lightning for Datu Kidlat"

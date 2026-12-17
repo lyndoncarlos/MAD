@@ -44,11 +44,16 @@ var _regen_unshown: float = 0.0
 var _regen_popup_left: float = 0.0
 var _step_left: float = 0.0  # shadow step in progress
 var _step_cooldown: float = 0.0
+var _sprites: SpriteSet
+var _anim_time: float = 0.0
+var _anim_direction: StringName = &"south"
+var _anim_frame: int = -1  # -1 = standing
 
 
 ## Call before adding the hero to the tree.
 func setup(hero_data: HeroData) -> void:
 	data = hero_data
+	_sprites = SpriteSet.get_for(data.sprite_dir)
 	current_hp = max_hp()
 	queue_redraw()
 
@@ -173,6 +178,7 @@ func _physics_process(delta: float) -> void:
 		_facing = input_dir.normalized()
 		queue_redraw()
 	move_and_slide()
+	_animate(delta, input_dir)
 	tick_regen(delta)
 	tick_trait(delta)
 
@@ -182,7 +188,27 @@ func _physics_process(delta: float) -> void:
 	self_modulate = Color(0.35, 0.3, 0.6) if is_shadow_stepping() else Color.WHITE
 
 
+func _animate(delta: float, input_dir: Vector2) -> void:
+	if _sprites == null:
+		return
+	var direction: StringName = _anim_direction
+	var frame := -1
+	if input_dir == Vector2.ZERO:
+		_anim_time = 0.0
+	else:
+		direction = SpriteSet.direction_for(input_dir)
+		_anim_time += delta * speed_mult
+		frame = int(_anim_time * SpriteSet.FPS) % maxi(1, _sprites.frame_count(direction))
+	if direction != _anim_direction or frame != _anim_frame:
+		_anim_direction = direction
+		_anim_frame = frame
+		queue_redraw()
+
+
 func _draw() -> void:
+	if _sprites != null:
+		_sprites.draw(self, _anim_direction, _anim_frame)
+		return
 	var body_color: Color = data.body_color if data != null else Color.WHITE
 	draw_circle(Vector2.ZERO, DRAW_RADIUS, body_color)
 	draw_line(Vector2.ZERO, _facing * DRAW_RADIUS * 1.6, Color.BLACK, 3.0)

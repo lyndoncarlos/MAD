@@ -29,6 +29,7 @@ func step(delta: float) -> Projectile:
 		return null
 	_angle += ORBIT_SPEED * delta
 	position = Vector2.RIGHT.rotated(_angle) * ORBIT_RADIUS
+	queue_redraw()
 	_cooldown_left -= delta
 	if _cooldown_left > 0.0:
 		return null
@@ -46,5 +47,9 @@ func step(delta: float) -> Projectile:
 
 
 func _draw() -> void:
+	var behind: Vector2 = Vector2.RIGHT.rotated(_angle - PI / 2.0)
+	for i in range(4, 0, -1):
+		draw_circle(behind * 6.0 * float(i), 5.0 - float(i), Color(0.8, 1.0, 0.95, 0.45 - 0.09 * float(i)))
+	var pulse: float = 1.0 + 0.2 * sin(_angle * 5.0)
 	draw_circle(Vector2.ZERO, 6.0, Color(0.8, 1.0, 0.95, 0.9))
-	draw_circle(Vector2.ZERO, 10.0, Color(0.8, 1.0, 0.95, 0.25))
+	draw_circle(Vector2.ZERO, 10.0 * pulse, Color(0.8, 1.0, 0.95, 0.25))

@@ -24,6 +24,7 @@ status_effect = &""
 evolves_with_passive_id = &""
 evolved_weapon_id = &""
 id = &"bamboo_spear"
+sprite_path = "res://assets/weapons/bamboo_spear.png"
 display_name = "Bamboo Spear"
 schema_version = 1
 source = "Filipino (bamboo spear, widespread across the islands)"

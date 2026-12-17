@@ -61,12 +61,21 @@ var _blink_left: float = 0.0
 var stolen_xp: float = 0.0
 ## Late-run scaling of contact and shot damage, set by the manager at spawn.
 var damage_mult: float = 1.0
+var _sprites: SpriteSet
+var _anim_time: float = 0.0
+var _anim_direction: StringName = &"south"
+var _anim_frame: int = 0
 
 
 ## Prepares a new or recycled node for a fresh enemy.
 func reset(enemy_data: EnemyData, target: Hero) -> void:
 	data = enemy_data
 	hero = target
+	_sprites = SpriteSet.get_for(data.sprite_dir)
+	# Spread the cycles out so a pack does not crawl in lockstep.
+	_anim_time = float(serial % 8) / SpriteSet.FPS
+	_anim_frame = 0
+	_anim_direction = &"south"
 	hp = data.max_hp
 	is_dying = false
 	_state_time = 0.0
@@ -130,12 +139,56 @@ func step(delta: float) -> void:
 		State.LEAPING:
 			_update_leap(delta)
 
-	if _state != State.LEAPING and not is_faded() and position.distance_to(hero.position) <= data.radius + Hero.DRAW_RADIUS:
+	if _sprites != null:
+		_animate(delta)
+
+	if _state != State.LEAPING and not is_faded() and position.distance_to(hero.position) <=data.radius + Hero.DRAW_RADIUS:
 		hero.take_damage(data.contact_damage * damage_mult, data.id)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
 			queue_redraw()
+
+
+## Advances the movement cycle; redraws only when the visible frame changes.
+func _animate(delta: float) -> void:
+	var facing: Vector2 = hero.position - position
+	match _state:
+		State.BURSTING:
+			facing = _burst_direction
+		State.WINDUP, State.SPRINTING, State.LEAPING:
+			facing = _charge_direction
+	if is_fleeing():
+		facing = -facing
+	_anim_time += delta * speed_mult()
+	var direction: StringName = SpriteSet.direction_for(facing)
+	var frame: int = int(_anim_time * SpriteSet.FPS) % maxi(1, _sprites.frame_count(direction))
+	if direction != _anim_direction or frame != _anim_frame:
+		_anim_direction = direction
+		_anim_frame = frame
+		queue_redraw()
+
+
+func _draw_body(offset: Vector2, radius: float, color: Color) -> void:
+	if _sprites == null:
+		draw_circle(offset, radius, color)
+		return
+	var tint: Color = data.sprite_tint
+	if _flash_left > 0.0:
+		tint *= SpriteSet.FLASH_TINT
+	_sprites.draw(self, _anim_direction, _anim_frame, offset, tint, data.sprite_scale)
+
+
+## Lunge or sprint: fading afterimages of the sprite, or a streak for grey-box enemies.
+func _draw_dash_trail(direction: Vector2, streak: Color, length: float, width: float) -> void:
+	if _sprites == null:
+		draw_line(Vector2.ZERO, -direction * data.radius * length, streak, data.radius * width)
+		return
+	for i in range(3, 0, -1):
+		var ghost: Color = data.sprite_tint
+		ghost.a = 0.42 - 0.11 * float(i)
+		var offset: Vector2 = -direction * data.radius * length * float(i) / 3.0
+		_sprites.draw(self, _anim_direction, _anim_frame + 8 - i, offset, ghost, data.sprite_scale)
 
 
 ## Weapon knockback: `velocity` in pixels per second, scaled down for elites.
@@ -370,14 +423,13 @@ func _draw() -> void:
 		var t: float = clampf(_state_time / maxf(data.leap_seconds, 0.05), 0.0, 1.0)
 		var lift: float = sin(t * PI) * data.leap_height
 		draw_circle(Vector2(0.0, data.radius * 0.5), data.radius * (1.0 - 0.3 * sin(t * PI)), Color(0, 0, 0, 0.35))
-		draw_circle(Vector2(0.0, -lift), data.radius, color)
+		_draw_body(Vector2(0.0, -lift), data.radius, color)
 		return
 	if _state == State.SPRINTING:
-		draw_line(Vector2.ZERO, -_charge_direction * data.radius * 3.2, Color(1.0, 0.7, 0.6, 0.6), data.radius * 1.4)
+		_draw_dash_trail(_charge_direction, Color(1.0, 0.7, 0.6, 0.6), 3.2, 1.4)
 	if _state == State.BURSTING:
-		# Motion streak behind the lunge.
-		draw_line(Vector2.ZERO, -_burst_direction * data.radius * 2.6, Color(1.0, 0.8, 0.8, 0.5), data.radius * 1.2)
-	draw_circle(Vector2.ZERO, data.radius, color)
+		_draw_dash_trail(_burst_direction, Color(1.0, 0.8, 0.8, 0.5), 2.6, 1.2)
+	_draw_body(Vector2.ZERO, data.radius, color)
 	if data.ranged_range > 0.0 and _throw_left <= data.aim_seconds:
 		draw_arc(Vector2.ZERO, data.radius + 5.0, 0.0, TAU, 16, Color(1.0, 0.85, 0.3, 0.9), 2.0)
 	if is_fleeing():
@@ -413,4 +465,4 @@ func _draw_windup(color: Color) -> void:
 	else:
 		var length: float = data.move_speed * data.sprint_speed_mult * data.sprint_seconds
 		draw_line(Vector2.ZERO, _charge_direction * length, Color(1.0, 0.35, 0.2, 0.15 + 0.35 * progress), data.radius * 1.6)
-	draw_circle(shake, data.radius * (1.0 + 0.12 * progress), flash)
+	_draw_body(shake, data.radius * (1.0 + 0.12 * progress), flash)

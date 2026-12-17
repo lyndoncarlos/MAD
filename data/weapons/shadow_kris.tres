@@ -22,6 +22,7 @@ status_effect = &""
 evolves_with_passive_id = &""
 evolved_weapon_id = &""
 id = &"shadow_kris"
+sprite_path = "res://assets/weapons/kris.png"
 display_name = "Shadow Kris"
 schema_version = 1
 source = "Moro blade traditions of Mindanao and Sulu (kalis)"
