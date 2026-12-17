@@ -5,8 +5,10 @@ extends RefCounted
 ## To change the format: raise VERSION, add a step to _migrations() that turns the previous
 ## version's dictionary into the new one, and add a test with an old file.
 
-const VERSION := 1
+const VERSION := 2
 
+## Anito Essence held (KAN-84).
+var essence: int = 0
 var runs: int = 0
 var wins: int = 0
 var best_time: float = 0.0
@@ -16,7 +18,8 @@ var heroes: Dictionary = {}
 var last_hero: StringName = &""
 
 
-func record_run(hero_id: StringName, won: bool, seconds: float, kills: int) -> void:
+func record_run(hero_id: StringName, won: bool, seconds: float, kills: int, earned: int = 0) -> void:
+	essence += maxi(earned, 0)
 	runs += 1
 	wins += 1 if won else 0
 	best_time = maxf(best_time, seconds)
@@ -35,6 +38,7 @@ func to_dict() -> Dictionary:
 			"heroes": heroes.duplicate(true),
 		},
 		"last_hero": str(last_hero),
+		"essence": essence,
 	}
 
 
@@ -51,6 +55,7 @@ static func from_dict(raw: Dictionary) -> SaveData:
 		current = steps[from].call(current)
 	var data := SaveData.new()
 	var stats: Dictionary = _dict(current, "stats")
+	data.essence = int(_number(current, "essence"))
 	data.runs = int(_number(stats, "runs"))
 	data.wins = int(_number(stats, "wins"))
 	data.best_time = _number(stats, "best_time")
@@ -67,7 +72,7 @@ static func from_dict(raw: Dictionary) -> SaveData:
 
 ## Step i turns version i into version i + 1.
 static func _migrations() -> Array[Callable]:
-	return [_v0_to_v1]
+	return [_v0_to_v1, _v1_to_v2]
 
 
 ## v0 (unversioned) kept the counters at the top level.
@@ -77,6 +82,14 @@ static func _v0_to_v1(old: Dictionary) -> Dictionary:
 		"stats": {"runs": old.get("runs", 0), "wins": old.get("wins", 0)},
 		"last_hero": old.get("last_hero", ""),
 	}
+
+
+## v2 added Anito Essence; older profiles start with none.
+static func _v1_to_v2(old: Dictionary) -> Dictionary:
+	var upgraded: Dictionary = old.duplicate(true)
+	upgraded["version"] = 2
+	upgraded["essence"] = 0
+	return upgraded
 
 
 static func _number(from: Dictionary, key: Variant) -> float:

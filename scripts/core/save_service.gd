@@ -55,8 +55,8 @@ func open(profile_path: String, can_save: bool) -> void:
 			DirAccess.rename_absolute(candidate, candidate + ".bad")  # kept for a look later
 
 
-func record_run(hero_id: StringName, won: bool, seconds: float, kills: int) -> void:
-	data.record_run(hero_id, won, seconds, kills)
+func record_run(hero_id: StringName, won: bool, seconds: float, kills: int, earned: int = 0) -> void:
+	data.record_run(hero_id, won, seconds, kills, earned)
 	save()
 
 

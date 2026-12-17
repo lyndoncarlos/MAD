@@ -52,7 +52,8 @@ godot --headless --script res://tests/run_tests.gd
 | `test_enemy_roster` | Duwende holds range and its pebbles can hit or be dodged; Sigbin fades, can't be hurt, reappears and leaps; Gatui blinks repeatably and steals loose Sinag; arrival minutes |
 | `test_heroes` | the three heroes' weapons and traits: Tala's spirit shot, Datu Kidlat's chain strike, Hassan's shadow step and cooldown |
 | `test_boss_scaling` | boss HP follows build DPS to a power, within 0.25x to 6x, without changing the shared data |
-| `test_save_data` | profile round trip, v0 to v1 migration, corrupt file falls back to the backup, newer saves are not overwritten, test runs do not save |
+| `test_save_data` | profile round trip, v0 and v1 migrations, corrupt file falls back to the backup, newer saves are not overwritten, test runs do not save |
+| `test_essence_reward` | Anito Essence from time, kills and resolved bosses; both caps; an enraged boss pays nothing |
 | `test_boss_arena` | points are kept inside the boss ring |
 | `test_manananggal` | chapter boss due at 18:00; claw, swoop and tongue can hit or be dodged; salting grounds her; kneels only when allowed; ending her doubles remaining HP |
 | `test_mangkukulam_sisters` | sisters due at 14:00; each attack can hit or be dodged; at most two wind up; kneeling hastens the rest; banishing doubles remaining HP and damage |
@@ -110,6 +111,7 @@ Jump ahead to test late game: `godot --path . -- --start-minute=19.9` (or `--sta
 | Boss arena and intro (KAN-81) | **done**: skippable name card with a camera pan, nearby mobs cleared, and a ring the hero cannot leave until the fight ends (Mother Manananggal's breaks when she splits) |
 | Boss tuning pass (KAN-82) | **done**: boss HP scales with build DPS as (DPS / reference)^power within 0.25x to 6x (power 1.4, 1.6 for the sisters); base HP White Lady 3300, sisters 3 x 2000, Mother Manananggal 8000; regen is halved during boss fights, her fight has 120% of normal mobs (others 50%), and mobs keep spawning while the clock holds at 20:00, salting takes 4 s, drains slowly when you step away and makes her more aggressive; the run log records each fight; `--fragments=N` for testing; `scripts/tools/boss_sim.gd` simulates fights (`-- --builds=weak,max --minutes=10`). Playtested and accepted |
 | Save and load (KAN-87) | **done**: runs, wins, best time, kills and last hero are kept in `user://save/profile.json`. Runs with `--start-minute`, `--weapons`, `--passives` or `--fragments` do not save; `--save-test` uses a throwaway profile. Playtested and accepted |
+| Anito Essence (KAN-84) | **done**: a finished run pays for time, kills and resolved bosses (rates in `data/rewards/essence_default.tres`); breakdown on the results screen, total on hero select. Playtested and accepted |
 
 Pick a hero and skip the select screen: `godot --path . -- --hero=datu_kidlat` (`tala`, `datu_kidlat`, `hassan`).
 Try weapons without levelling: `godot --path . -- --weapons=kampilan:8,shadow_kris,bamboo_spear:4` (`id` or `id:level`).
@@ -121,7 +123,7 @@ Regenerate the DPS table after changing weapon numbers: `godot --headless --scri
 - Five regular enemy types plus one elite, eight weapons and three evolutions, placeholder XP curve, drop rates and Blood Moon numbers, no sound, grey-box art.
 
 ## Known limits (honest status)
-- All 32 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
+- All 33 test suites pass on Godot 4.7.2 and the game has been playtested through full 20-minute runs.
 - Tuning numbers (HP, speeds, damage, XP, spawn rates) are placeholders to be set by playtesting.
 - The editor may rewrite `.tres`/`.tscn` files and add `.uid` files on first save. Commit them.
 

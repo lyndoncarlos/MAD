@@ -62,6 +62,12 @@ func present(summary: Dictionary) -> void:
 	]
 	if summary.get("seal_fragments", 0) > 0:
 		_summary.text += "\nSeal Fragments %d" % summary["seal_fragments"]
+	var essence: Dictionary = summary.get("essence", {})
+	if not essence.is_empty():
+		_summary.text += "\n\nAnito Essence +%d" % essence["total"]
+		for line in essence["lines"]:
+			_summary.text += "\n%s  +%d" % [line[0], line[1]]
+		_summary.text += "\nTotal %d" % essence["balance"] if essence["saved"] else "\nTest run, not saved"
 	visible = true
 
 

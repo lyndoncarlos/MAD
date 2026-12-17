@@ -27,8 +27,8 @@ func run() -> Array:
 	var service := Service.new()
 
 	service.open(PATH, true)
-	service.record_run(&"tala", true, 1200.0, 900)
-	service.record_run(&"hassan", false, 300.0, 100)
+	service.record_run(&"tala", true, 1200.0, 900, 500)
+	service.record_run(&"hassan", false, 300.0, 100, 40)
 	service.set_last_hero(&"hassan")
 	service.open(PATH, true)
 	var d: SaveData = service.data
@@ -37,13 +37,19 @@ func run() -> Array:
 	if d.heroes.get("tala") != {"runs": 1, "wins": 1} or d.heroes.get("hassan") != {"runs": 1, "wins": 0}:
 		failures.append("per-hero counts should survive a save and reload")
 
+	if d.essence != 540:
+		failures.append("Essence should add up and survive a save and reload")
+	var from_v1 := SaveData.from_dict({"version": 1, "stats": {"runs": 5, "wins": 1, "total_kills": 800}, "last_hero": "tala"})
+	if from_v1.essence != 0 or from_v1.runs != 5 or from_v1.total_kills != 800 or from_v1.last_hero != &"tala":
+		failures.append("a v1 save should migrate to v2 with its stats intact and no Essence")
+
 	var partial := SaveData.from_dict({"version": 1, "stats": {"runs": 4, "wins": "nonsense"}})
 	if partial.runs != 4 or partial.wins != 0 or partial.last_hero != &"":
 		failures.append("missing or mistyped values should get defaults")
 
 	var migrated := SaveData.from_dict({"runs": 7, "wins": 2, "last_hero": "datu_kidlat"})
 	if migrated.runs != 7 or migrated.wins != 2 or migrated.last_hero != &"datu_kidlat":
-		failures.append("an unversioned v0 save should migrate to v1")
+		failures.append("an unversioned v0 save should migrate to the current version")
 
 	# The backup holds the state before the last write (2 runs, last hero not yet changed).
 	_write(PATH, "{ this is not json")

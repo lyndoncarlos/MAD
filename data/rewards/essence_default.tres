@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EssenceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/essence_data.gd" id="1_essence"]
+
+[resource]
+script = ExtResource("1_essence")
+per_minute = 5
+time_cap = 100
+kills_per_essence = 100
+kills_cap = 100
+white_lady = 40
+sisters = 60
+manananggal = 200
+id = &"essence_default"
+display_name = "Anito Essence payout"
+schema_version = 1
+source = ""
+notes = "Starting numbers (KAN-84). Retune once upgrade prices exist (KAN-85)."

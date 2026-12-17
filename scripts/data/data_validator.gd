@@ -66,7 +66,18 @@ static func validate(entries: Array) -> Array[String]:
 			_check_curve(resource, path, ids, problems)
 		elif resource is LevelCurveData:
 			_check_level_curve(resource, path, problems)
+		elif resource is EssenceData:
+			_check_essence(resource, path, problems)
 	return problems
+
+
+static func _check_essence(data: EssenceData, path: String, problems: Array[String]) -> void:
+	if data.kills_per_essence < 1:
+		problems.append("%s: kills_per_essence must be >= 1" % path)
+	for value in [data.per_minute, data.time_cap, data.kills_cap, data.white_lady, data.sisters, data.manananggal]:
+		if value < 0:
+			problems.append("%s: rates, caps and boss values must be >= 0" % path)
+			return
 
 
 static func _type_matches_category(category: StringName, data: BaseData) -> bool:
@@ -83,6 +94,8 @@ static func _type_matches_category(category: StringName, data: BaseData) -> bool
 			return data is SpawnCurveData
 		&"level_curves":
 			return data is LevelCurveData
+		&"rewards":
+			return data is EssenceData
 	return false
 
 

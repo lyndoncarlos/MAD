@@ -680,7 +680,7 @@ func _on_hero_died() -> void:
 	var cause: String = str(hero.last_damage_source)
 	if cause.is_empty():
 		cause = "unknown"
-	SaveService.record_run(hero_id, false, run_time, run_state.kills)
+	var essence: Dictionary = _pay_out(false)
 	RunLogger.end_run(cause, run_state.level, run_state.kills, {
 		"peak_alive": _peak_alive,
 		"final_pressure": snappedf(pressure, 0.01),
@@ -697,6 +697,7 @@ func _on_hero_died() -> void:
 	get_tree().paused = true
 	_game_over_screen.present({
 		"cause": cause,
+		"essence": essence,
 		"time": run_time,
 		"level": run_state.level,
 		"kills": run_state.kills,
@@ -709,7 +710,7 @@ func _on_run_won() -> void:
 	if _game_over:
 		return
 	_game_over = true
-	SaveService.record_run(hero_id, true, run_time, run_state.kills)
+	var essence: Dictionary = _pay_out(true)
 	RunLogger.end_run("victory", run_state.level, run_state.kills, {
 		"peak_alive": _peak_alive,
 		"blood_moons": director.blood_moons_triggered,
@@ -727,12 +728,23 @@ func _on_run_won() -> void:
 		"title": _victory_title,
 		"cause": "",
 		"won": true,
+		"essence": essence,
 		"time": run_time,
 		"level": run_state.level,
 		"kills": run_state.kills,
 		"seed": RngService.current_seed,
 		"seal_fragments": seal_fragments,
 	})
+
+
+## Works out the run's Anito Essence and saves it together with the run's stats.
+func _pay_out(won: bool) -> Dictionary:
+	var rates := DataRegistry.get_data(&"rewards", &"essence_default") as EssenceData
+	var reward: Dictionary = EssenceReward.compute(rates, run_time, run_state.kills, _boss_outcomes)
+	SaveService.record_run(hero_id, won, run_time, run_state.kills, reward["total"])
+	reward["balance"] = SaveService.data.essence
+	reward["saved"] = SaveService.enabled
+	return reward
 
 
 func _on_restart_requested(same_seed: bool) -> void:
@@ -794,7 +806,7 @@ func _show_hero_select() -> void:
 	var saved: SaveData = SaveService.data
 	if saved.runs > 0:
 		var best: int = int(saved.best_time)
-		title += "\nRuns %d   Wins %d   Best %02d:%02d" % [saved.runs, saved.wins, floori(best / 60.0), best % 60]
+		title += "\nRuns %d   Wins %d   Best %02d:%02d   Essence %d" % [saved.runs, saved.wins, floori(best / 60.0), best % 60, saved.essence]
 	menu.present(options, 0, title, maxi(HERO_ORDER.find(saved.last_hero), 0))
 
 
